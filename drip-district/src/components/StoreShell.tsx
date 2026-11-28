@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -21,13 +20,13 @@ export function Header() {
         <Link
           className="brand-logo"
           href="/"
-          aria-label="Drip District home"
+          aria-label="Drip Plugz home"
         >
           <span className="crown">♛</span>
           <span>
             DRIP
             <br />
-            DISTRICT
+            PLUGZ
           </span>
         </Link>
 
@@ -104,8 +103,8 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="footer-brand">
-        DRIP DISTRICT
-        <p>THE DISTRICT OF WHAT'S NEXT.</p>
+        DRIP PLUGZ
+        <p>THE PLUGZ OF WHAT'S NEXT.</p>
       </div>
 
       <div className="footer-accordions">
@@ -126,7 +125,7 @@ export function Footer() {
 
         <section>
           <button onClick={() => setB(!b)}>
-            EXPLORE DRIP DISTRICT <b>{b ? "−" : "+"}</b>
+            EXPLORE DRIP PLUGZ <b>{b ? "−" : "+"}</b>
           </button>
 
           {b && (
@@ -162,7 +161,7 @@ export function Footer() {
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
         <Link href="/cookies">Cookies</Link>
-        <span>© {new Date().getFullYear()} DRIP DISTRICT</span>
+        <span>© {new Date().getFullYear()} DRIP PLUGZ</span>
       </div>
     </footer>
   );

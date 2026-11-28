@@ -34,9 +34,9 @@ export default async function Home() {
     <>
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow">DRIP DISTRICT</div>
+          <div className="eyebrow">DRIP PLUGZ</div>
           <h1>
-            THE DISTRICT
+            THE PLUGZ
             <br />
             OF WHAT'S NEXT.
           </h1>

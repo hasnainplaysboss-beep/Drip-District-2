@@ -1,6 +1,6 @@
-# Drip District
+# Drip Plugz
 
-A fresh Next.js App Router / TypeScript storefront starter styled around the supplied Drip District references.
+A fresh Next.js App Router / TypeScript storefront starter styled around the supplied Drip Plugz references.
 
 ## Requirements
 - Node.js 20.9 or newer
@@ -33,7 +33,7 @@ This is a new project foundation, not a verified live retail operation. Before t
 - Implement product filters against real database queries, reviews with verified-purchase checks/moderation, wishlists, discount validation, tracking/refund provider workflows, transactional email and customer notification preferences.
 - Configure an email provider, analytics with consent, cookie consent manager, backups, monitoring, VAT/tax and legal policies.
 - Confirm UK/China delivery rates, delivery estimates, customs/import charges and return rules with your fulfilment providers.
-- Replace sample/remote campaign imagery with licensed brand assets and add the supplied Drip District logo artwork.
+- Replace sample/remote campaign imagery with licensed brand assets and add the supplied Drip Plugz logo artwork.
 - Review payment provider eligibility and all applicable consumer, privacy and tax obligations before launch.
 
 ## Database safety
