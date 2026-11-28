@@ -4,10 +4,10 @@ export default function SignupPage() {
     <main className="auth-container">
       <div className="auth-card">
         <a href="/" className="auth-logo">
-          DRIP DISTRICT
+          DRIP PLUGZ
         </a>
 
-        <h1>Join the District.</h1>
+        <h1>Join Drip Plugz.</h1>
         <p>Create your account to get started.</p>
 
         <form action="/api/auth/signup" method="POST">

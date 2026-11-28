@@ -20,11 +20,11 @@ export default async function LoginPage({
     <main className="auth-container">
       <div className="auth-card">
         <a href="/" className="auth-logo">
-          DRIP DISTRICT
+          DRIP PLUGZ
         </a>
 
         <h1>Welcome back.</h1>
-        <p>Sign in to your District account.</p>
+        <p>Sign in to your Drip Plugz account.</p>
 
         {errorMessage && (
           <p style={{ color: "#dc2626", marginBottom: "16px" }}>
