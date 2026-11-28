@@ -3,7 +3,7 @@ import { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://dripplugz.co.uk/";
+  const baseUrl = "https://dripplugz.co.uk";
 
   const products = await prisma.product.findMany({
     where: { active: true },
