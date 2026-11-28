@@ -7,10 +7,10 @@ import { CartProvider } from "@/components/cart/CartProvider";
 import { Header, Footer } from "@/components/StoreShell";
 import Chatbot from "@/components/Chatbot";
 
-export const metadata: Metadata = {
-  title: "Drip District | Designer Clothing, Tech & Accessories",
-  description:
-    "Shop Drip District for designer clothing, electronics and accessories. Discover premium brands, sought-after styles and the latest essentials all in one destination.",
+export const metadata = {
+  title: "Drip Plugz",
+  description: "Drip Plugz — your destination for streetwear.",
+};
   verification: {
     google: "xPmMuxMa-tBKyBxvrjgswduQfOs5oZr7qoDjNrCR00o",
   },
