@@ -1,4 +1,5 @@
 
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdmin } from "@/lib/auth";
@@ -73,6 +74,52 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json(
       { error: "Unable to update this order." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    if (!(await isAdmin())) {
+      return NextResponse.json(
+        { error: "You are not authorised." },
+        { status: 401 }
+      );
+    }
+
+    const body = await req.json();
+    const orderId = String(body.orderId || "");
+
+    if (!orderId) {
+      return NextResponse.json(
+        { error: "Order ID is required." },
+        { status: 400 }
+      );
+    }
+
+    const existingOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true },
+    });
+
+    if (!existingOrder) {
+      return NextResponse.json(
+        { error: "Order not found." },
+        { status: 404 }
+      );
+    }
+
+    await prisma.order.delete({
+      where: { id: orderId },
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Order deletion error:", error);
+
+    return NextResponse.json(
+      { error: "Unable to delete this order." },
       { status: 500 }
     );
   }
