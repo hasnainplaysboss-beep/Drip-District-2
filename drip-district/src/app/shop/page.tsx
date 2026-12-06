@@ -44,9 +44,7 @@ export default async function Shop({ searchParams }: ShopProps) {
       },
       include: {
         variants: {
-          where: {
-            active: true,
-          },
+          where: { active: true },
         },
       },
       orderBy: {
@@ -63,19 +61,15 @@ export default async function Shop({ searchParams }: ShopProps) {
       : null;
 
   if (sort === "low") {
-    products.sort((a, b) => {
-      const priceA = getPrice(a) ?? Infinity;
-      const priceB = getPrice(b) ?? Infinity;
-      return priceA - priceB;
-    });
+    products.sort(
+      (a, b) => (getPrice(a) ?? Infinity) - (getPrice(b) ?? Infinity)
+    );
   }
 
   if (sort === "high") {
-    products.sort((a, b) => {
-      const priceA = getPrice(a) ?? -Infinity;
-      const priceB = getPrice(b) ?? -Infinity;
-      return priceB - priceA;
-    });
+    products.sort(
+      (a, b) => (getPrice(b) ?? -Infinity) - (getPrice(a) ?? -Infinity)
+    );
   }
 
   return (
@@ -86,11 +80,15 @@ export default async function Shop({ searchParams }: ShopProps) {
         <p>Discover the latest clothing, electronics and accessories.</p>
       </div>
 
-      <form method="GET" action="/shop" className="filter-row">
+      <div className="filter-row">
         <select
-          name="category"
           aria-label="Category"
-          defaultValue={category}
+          value={category}
+          onChange={(e) => {
+            const params = new URLSearchParams(window.location.search);
+            params.set("category", e.target.value);
+            window.location.href = `/shop?${params.toString()}`;
+          }}
         >
           <option value="all">All categories</option>
           <option value="Clothing">Clothing</option>
@@ -99,19 +97,19 @@ export default async function Shop({ searchParams }: ShopProps) {
         </select>
 
         <select
-          name="sort"
           aria-label="Sort"
-          defaultValue={sort}
+          value={sort}
+          onChange={(e) => {
+            const params = new URLSearchParams(window.location.search);
+            params.set("sort", e.target.value);
+            window.location.href = `/shop?${params.toString()}`;
+          }}
         >
           <option value="newest">Newest first</option>
           <option value="low">Price: low to high</option>
           <option value="high">Price: high to low</option>
         </select>
-
-        <button type="submit" className="outline-button">
-          APPLY FILTERS
-        </button>
-      </form>
+      </div>
 
       <section className="section">
         <div className="product-grid">
@@ -142,9 +140,7 @@ export default async function Shop({ searchParams }: ShopProps) {
         </div>
 
         {products.length === 0 && (
-          <p className="muted">
-            No products found in this category.
-          </p>
+          <p className="muted">No products found in this category.</p>
         )}
       </section>
     </>
