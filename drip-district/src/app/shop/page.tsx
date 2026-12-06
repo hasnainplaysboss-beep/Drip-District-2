@@ -1,8 +1,10 @@
 
+
 import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatGBP } from "@/lib/money";
+import ShopFilters from "./ShopFilters";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +55,7 @@ export default async function Shop({ searchParams }: ShopProps) {
     });
   } catch (error) {
     console.error("Shop products error:", error);
+    throw error;
   }
 
   const getPrice = (product: ShopProduct) =>
@@ -80,36 +83,7 @@ export default async function Shop({ searchParams }: ShopProps) {
         <p>Discover the latest clothing, electronics and accessories.</p>
       </div>
 
-      <div className="filter-row">
-        <select
-          aria-label="Category"
-          value={category}
-          onChange={(e) => {
-            const params = new URLSearchParams(window.location.search);
-            params.set("category", e.target.value);
-            window.location.href = `/shop?${params.toString()}`;
-          }}
-        >
-          <option value="all">All categories</option>
-          <option value="Clothing">Clothing</option>
-          <option value="Electronics">Electronics</option>
-          <option value="Accessories">Accessories</option>
-        </select>
-
-        <select
-          aria-label="Sort"
-          value={sort}
-          onChange={(e) => {
-            const params = new URLSearchParams(window.location.search);
-            params.set("sort", e.target.value);
-            window.location.href = `/shop?${params.toString()}`;
-          }}
-        >
-          <option value="newest">Newest first</option>
-          <option value="low">Price: low to high</option>
-          <option value="high">Price: high to low</option>
-        </select>
-      </div>
+      <ShopFilters category={category} sort={sort} />
 
       <section className="section">
         <div className="product-grid">
