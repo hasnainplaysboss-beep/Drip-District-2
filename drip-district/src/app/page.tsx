@@ -1,12 +1,20 @@
 
 
 
+
 import Link from "next/link";
 import { categories } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
 import { formatGBP } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
+
+const categoryImages: Record<string, string> = {
+  clothing: "/images/clothing-designer.jpg",
+  accessories: "/images/accessories-designer.jpg",
+  electronics: "/images/electronics-dark.jpg",
+  "new drops": "/images/new-drops.jpg",
+};
 
 export default async function Home() {
   const featuredProducts = await prisma.product.findMany({
@@ -32,7 +40,15 @@ export default async function Home() {
 
   return (
     <>
-      <section className="hero">
+      <section
+        className="hero"
+        style={{
+          backgroundImage:
+            "linear-gradient(90deg, rgba(0,0,0,0.75), rgba(0,0,0,0.15)), url('/images/dripplugz-banner.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
         <div className="hero-copy">
           <div className="eyebrow">DRIP PLUGZ</div>
           <h1>
@@ -67,19 +83,28 @@ export default async function Home() {
       </section>
 
       <section className="category-grid">
-        {categories.map((c) => (
-          <Link
-            key={c.title}
-            href={c.href}
-            className="category-tile"
-            style={{ backgroundImage: `url(${c.image})` }}
-          >
-            <div>
-              <h2>{c.title.toUpperCase()}</h2>
-              <span>SHOP NOW ↗</span>
-            </div>
-          </Link>
-        ))}
+        {categories.map((c) => {
+          const image =
+            categoryImages[c.title.toLowerCase()] || c.image;
+
+          return (
+            <Link
+              key={c.title}
+              href={c.href}
+              className="category-tile"
+              style={{
+                backgroundImage: `url(${image})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            >
+              <div>
+                <h2>{c.title.toUpperCase()}</h2>
+                <span>SHOP NOW ↗</span>
+              </div>
+            </Link>
+          );
+        })}
       </section>
 
       {featuredProducts.length > 0 && (
@@ -88,8 +113,8 @@ export default async function Home() {
           <h2 className="section-heading">FEATURED PRODUCTS</h2>
 
           <div
-  className="featured-carousel"
-  style={{
+            className="featured-carousel"
+            style={{
               display: "flex",
               gap: "12px",
               overflowX: "auto",
