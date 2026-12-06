@@ -1,5 +1,4 @@
 
-"
 "use client";
 
 import { useState } from "react";
@@ -48,7 +47,7 @@ export default function ProductBuy({
     return {
       colour: first?.colour || DEFAULT_COLOUR,
       size: first?.size || DEFAULT_SIZE,
-      region: first?.region || "",
+      region: first?.region.toUpperCase() || "",
     };
   });
 
@@ -66,7 +65,6 @@ export default function ProductBuy({
     )
   );
 
-  // Only show delivery regions that have stock somewhere.
   const regions = Array.from(
     new Set(
       inStockVariants.map((v) => v.region.toUpperCase())
@@ -131,6 +129,8 @@ export default function ProductBuy({
       delivery: selectedVariant.region.toUpperCase() as
         | "UK"
         | "CHINA",
+      colour: selectedVariant.colour || undefined,
+      size: selectedVariant.size || undefined,
     });
 
     setCartOpen(true);
@@ -147,17 +147,20 @@ export default function ProductBuy({
       delivery: selectedVariant.region.toUpperCase() as
         | "UK"
         | "CHINA",
+      colour: selectedVariant.colour || undefined,
+      size: selectedVariant.size || undefined,
     });
 
     router.push("/checkout");
   };
 
-  const optionStyle = (available: boolean, selected: boolean) => ({
+  const optionStyle = (
+    available: boolean,
+    selected: boolean
+  ) => ({
     padding: "11px 16px",
     borderRadius: "6px",
-    border: selected
-      ? "1px solid white"
-      : "1px solid #444",
+    border: selected ? "1px solid white" : "1px solid #444",
     background: available
       ? selected
         ? "#333"
@@ -183,65 +186,61 @@ export default function ProductBuy({
   return (
     <>
       <div className="simple-form">
-        {/* COLOUR OPTIONS */}
-        {colours.length > 0 && (
-          <div style={{ marginBottom: "20px" }}>
-            <p style={{ marginBottom: "10px", fontWeight: 600 }}>
-              Colour
-            </p>
+        {/* COLOUR */}
+        <div style={{ marginBottom: "20px" }}>
+          <p style={{ marginBottom: "10px", fontWeight: 600 }}>
+            Colour
+          </p>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "9px" }}>
-              {colours.map((colour) => {
-                const available = isAvailable("colour", colour);
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "9px" }}>
+            {colours.map((colour) => {
+              const available = isAvailable("colour", colour);
 
-                return (
-                  <button
-                    key={colour}
-                    type="button"
-                    disabled={!available}
-                    onClick={() => choose("colour", colour)}
-                    style={optionStyle(
-                      available,
-                      selection.colour === colour
-                    )}
-                  >
-                    {colour}
-                  </button>
-                );
-              })}
-            </div>
+              return (
+                <button
+                  key={colour}
+                  type="button"
+                  disabled={!available}
+                  onClick={() => choose("colour", colour)}
+                  style={optionStyle(
+                    available,
+                    selection.colour === colour
+                  )}
+                >
+                  {colour}
+                </button>
+              );
+            })}
           </div>
-        )}
+        </div>
 
-        {/* SIZE OPTIONS */}
-        {sizes.length > 0 && (
-          <div style={{ marginBottom: "20px" }}>
-            <p style={{ marginBottom: "10px", fontWeight: 600 }}>
-              Size
-            </p>
+        {/* SIZE */}
+        <div style={{ marginBottom: "20px" }}>
+          <p style={{ marginBottom: "10px", fontWeight: 600 }}>
+            Size
+          </p>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "9px" }}>
-              {sizes.map((size) => {
-                const available = isAvailable("size", size);
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "9px" }}>
+            {sizes.map((size) => {
+              const available = isAvailable("size", size);
 
-                return (
-                  <button
-                    key={size}
-                    type="button"
-                    disabled={!available}
-                    onClick={() => choose("size", size)}
-                    style={optionStyle(
-                      available,
-                      selection.size === size
-                    )}
-                  >
-                    {size}
-                  </button>
-                );
-              })}
-            </div>
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  disabled={!available}
+                  onClick={() => choose("size", size)}
+                  style={optionStyle(
+                    available,
+                    selection.size === size
+                  )}
+                >
+                  {size}
+                </button>
+              );
+            })}
           </div>
-        )}
+        </div>
 
         {/* DELIVERY REGION */}
         <div style={{ marginBottom: "22px" }}>
@@ -271,13 +270,20 @@ export default function ProductBuy({
           </div>
         </div>
 
-        {/* SELECTED PRICE */}
-        <div style={{ marginBottom: "18px", fontSize: "20px", fontWeight: 700 }}>
+        {/* PRICE */}
+        <div
+          style={{
+            marginBottom: "18px",
+            fontSize: "20px",
+            fontWeight: 700,
+          }}
+        >
           {selectedVariant
             ? formatPrice(selectedVariant.pricePence)
             : "Unavailable"}
         </div>
 
+        {/* ADD TO BAG */}
         <button
           className="solid-button"
           disabled={!selectedVariant}
@@ -287,6 +293,7 @@ export default function ProductBuy({
           ADD TO BAG
         </button>
 
+        {/* BUY NOW */}
         <button
           className="solid-button"
           disabled={!selectedVariant}
@@ -297,7 +304,7 @@ export default function ProductBuy({
         </button>
       </div>
 
-      {/* CART DRAWER */}
+      {/* SLIDE-OUT CART */}
       {cartOpen && (
         <div
           onClick={() => setCartOpen(false)}
@@ -338,6 +345,7 @@ export default function ProductBuy({
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
+                aria-label="Close cart"
                 style={{
                   background: "none",
                   border: "none",
@@ -345,7 +353,6 @@ export default function ProductBuy({
                   fontSize: "26px",
                   cursor: "pointer",
                 }}
-                aria-label="Close cart"
               >
                 ×
               </button>
@@ -365,6 +372,18 @@ export default function ProductBuy({
                   <p style={{ fontWeight: 600, margin: "0 0 8px" }}>
                     {item.title}
                   </p>
+
+                  {item.colour && (
+                    <p style={{ color: "#aaa", margin: "5px 0" }}>
+                      Colour: {item.colour}
+                    </p>
+                  )}
+
+                  {item.size && (
+                    <p style={{ color: "#aaa", margin: "5px 0" }}>
+                      Size: {item.size}
+                    </p>
+                  )}
 
                   <p style={{ color: "#aaa", margin: "5px 0" }}>
                     Delivery region: {item.delivery}
