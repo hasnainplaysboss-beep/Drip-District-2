@@ -1,9 +1,20 @@
 
+
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  // Always allow the admin login page to load.
+  if (
+    pathname === "/admin/login" ||
+    pathname.startsWith("/admin/login/")
+  ) {
+    return NextResponse.next();
+  }
+
   const token = request.cookies.get("dd_admin")?.value;
 
   if (!token) {
@@ -14,9 +25,10 @@ export async function middleware(request: NextRequest) {
 
   try {
     const secret = process.env.AUTH_SECRET;
+    const adminEmail = process.env.ADMIN_EMAIL;
 
-    if (!secret || secret.length < 32) {
-      throw new Error("Missing authentication secret");
+    if (!secret || secret.length < 32 || !adminEmail) {
+      throw new Error("Admin authentication settings are missing.");
     }
 
     const { payload } = await jwtVerify(
@@ -28,9 +40,9 @@ export async function middleware(request: NextRequest) {
       payload.role !== "ADMIN" ||
       typeof payload.email !== "string" ||
       payload.email.trim().toLowerCase() !==
-        process.env.ADMIN_EMAIL?.trim().toLowerCase()
+        adminEmail.trim().toLowerCase()
     ) {
-      throw new Error("Invalid admin session");
+      throw new Error("Invalid admin session.");
     }
 
     return NextResponse.next();
@@ -46,8 +58,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/admin",
-    "/admin/:path*",
-  ],
+  matcher: ["/admin", "/admin/:path*"],
 };
