@@ -1,4 +1,5 @@
 
+
 import { NextResponse } from "next/server";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
@@ -25,14 +26,22 @@ export async function POST(request: Request) {
       where: { email },
     });
 
-    if (!user || user.banned || user.role !== "CUSTOMER") {
+    if (
+      !user ||
+      user.banned ||
+      user.role !== "CUSTOMER" ||
+      !user.passwordHash
+    ) {
       return NextResponse.redirect(
         new URL("/login?error=invalid", request.url),
         303
       );
     }
 
-    const passwordMatches = await compare(password, user.passwordHash);
+    const passwordMatches = await compare(
+      password,
+      user.passwordHash
+    );
 
     if (!passwordMatches) {
       return NextResponse.redirect(
@@ -56,4 +65,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
