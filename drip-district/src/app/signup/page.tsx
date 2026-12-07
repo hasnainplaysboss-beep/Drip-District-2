@@ -10,6 +10,44 @@ export default function SignupPage() {
         <h1>Join Drip Plugz.</h1>
         <p>Create your account to get started.</p>
 
+        <div style={{ display: "grid", gap: "10px", marginBottom: "20px" }}>
+          <a
+            href="/api/auth/social/google"
+            style={{
+              display: "block",
+              textAlign: "center",
+              padding: "13px",
+              border: "1px solid #d1d5db",
+              borderRadius: "6px",
+              color: "inherit",
+              textDecoration: "none",
+              fontWeight: 600,
+            }}
+          >
+            Sign up with Google
+          </a>
+
+          <a
+            href="/api/auth/social/apple"
+            style={{
+              display: "block",
+              textAlign: "center",
+              padding: "13px",
+              border: "1px solid #d1d5db",
+              borderRadius: "6px",
+              color: "inherit",
+              textDecoration: "none",
+              fontWeight: 600,
+            }}
+          >
+            Sign up with Apple
+          </a>
+        </div>
+
+        <p style={{ textAlign: "center", marginBottom: "20px" }}>
+          OR SIGN UP WITH EMAIL
+        </p>
+
         <form action="/api/auth/signup" method="POST">
           <label htmlFor="name">Full name</label>
           <input
