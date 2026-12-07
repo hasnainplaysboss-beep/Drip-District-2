@@ -1,4 +1,5 @@
 
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -62,21 +63,21 @@ model SocialAccount {
 }
 
 model Product {
-  id          String           @id @default(cuid())
-  slug        String           @unique
-  title       String
-  description String           @db.Text
-  category    String
-  subcategory String?
-  images      String[]
-  colours     String[]
-  sizes       String[]
-  active      Boolean          @default(true)
-  featured    Boolean          @default(false)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  variants    ProductVariant[]
-  reviews     Review[]
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  title         String
+  description   String   @db.Text
+  category      String
+  subcategory   String?
+  images        String[]
+  colours       String[]
+  sizes         String[]
+  active        Boolean  @default(true)
+  featured      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  variants      ProductVariant[]
+  reviews       Review[]
 }
 
 model ProductVariant {
