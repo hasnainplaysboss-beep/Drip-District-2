@@ -1,4 +1,5 @@
 
+
 import { NextResponse } from "next/server";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
@@ -8,30 +9,31 @@ export async function POST(req: Request) {
   try {
     const { email, password } = await req.json();
 
-    const normalisedEmail = String(email || "").trim().toLowerCase();
+    const normalisedEmail = String(email || "")
+      .trim()
+      .toLowerCase();
+
     const submittedPassword = String(password || "");
+
+    if (!normalisedEmail || !submittedPassword) {
+      return NextResponse.json(
+        { error: "INVALID_CREDENTIALS" },
+        { status: 401 }
+      );
+    }
 
     const user = await prisma.user.findUnique({
       where: { email: normalisedEmail },
     });
 
-    if (!user) {
+    if (
+      !user ||
+      user.banned ||
+      user.role !== "ADMIN" ||
+      !user.passwordHash
+    ) {
       return NextResponse.json(
-        { error: "DIAGNOSTIC: EMAIL_NOT_FOUND" },
-        { status: 401 }
-      );
-    }
-
-    if (user.banned) {
-      return NextResponse.json(
-        { error: "DIAGNOSTIC: ACCOUNT_BANNED" },
-        { status: 401 }
-      );
-    }
-
-    if (user.role !== "ADMIN") {
-      return NextResponse.json(
-        { error: "DIAGNOSTIC: NOT_ADMIN" },
+        { error: "INVALID_CREDENTIALS" },
         { status: 401 }
       );
     }
@@ -43,7 +45,7 @@ export async function POST(req: Request) {
 
     if (!passwordMatches) {
       return NextResponse.json(
-        { error: "DIAGNOSTIC: PASSWORD_MISMATCH" },
+        { error: "INVALID_CREDENTIALS" },
         { status: 401 }
       );
     }
