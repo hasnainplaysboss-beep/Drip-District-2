@@ -1,4 +1,5 @@
 
+
 import { NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
@@ -9,26 +10,32 @@ export async function POST(request: Request) {
     const formData = await request.formData();
 
     const name = String(formData.get("name") ?? "").trim();
+
     const email = String(formData.get("email") ?? "")
       .trim()
       .toLowerCase();
+
     const password = String(formData.get("password") ?? "");
 
-    if (!email || !password) {
+    const confirmPassword = String(
+      formData.get("confirmPassword") ?? ""
+    );
+
+    if (!email || !password || !confirmPassword) {
       return NextResponse.redirect(
         new URL("/signup?error=missing", request.url),
         303
       );
     }
 
-    if (password.length < 8) {
+    if (password !== confirmPassword) {
       return NextResponse.redirect(
-        new URL("/signup?error=weak-password", request.url),
+        new URL("/signup?error=password-mismatch", request.url),
         303
       );
     }
 
-    if (password.length > 72) {
+    if (password.length < 8 || password.length > 72) {
       return NextResponse.redirect(
         new URL("/signup?error=weak-password", request.url),
         303
