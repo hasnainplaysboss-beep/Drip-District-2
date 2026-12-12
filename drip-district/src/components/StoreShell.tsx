@@ -1,13 +1,60 @@
+
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Search, UserRound, ShoppingBag, Menu, X } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import {
+  Search,
+  UserRound,
+  ShoppingBag,
+  Menu,
+  X,
+  LogOut,
+} from "lucide-react";
 import { useCart } from "./cart/CartProvider";
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
   const { count } = useCart();
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(event.target as Node)
+      ) {
+        setAccountOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  async function signOut() {
+    try {
+      await fetch("/api/account/logout", {
+        method: "POST",
+      });
+
+      window.location.href = "/login";
+    } catch {
+      window.location.href = "/login";
+    }
+  }
 
   return (
     <>
@@ -45,9 +92,81 @@ export function Header() {
             <Search />
           </Link>
 
-          <Link href="/account" aria-label="My Account">
-            <UserRound />
-          </Link>
+          <div
+            ref={accountRef}
+            style={{ position: "relative", display: "flex" }}
+          >
+            <button
+              type="button"
+              onClick={() => setAccountOpen(!accountOpen)}
+              aria-label="Account menu"
+              aria-expanded={accountOpen}
+              style={{
+                background: "none",
+                border: "none",
+                color: "inherit",
+                padding: "4px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+              }}
+            >
+              <UserRound />
+            </button>
+
+            {accountOpen && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 12px)",
+                  right: 0,
+                  width: "175px",
+                  background: "#111",
+                  color: "#fff",
+                  border: "1px solid #444",
+                  borderRadius: "5px",
+                  padding: "7px 0",
+                  zIndex: 1000,
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
+                }}
+              >
+                <Link
+                  href="/account"
+                  onClick={() => setAccountOpen(false)}
+                  style={dropdownLink}
+                >
+                  My Account
+                </Link>
+
+                <Link
+                  href="/account#orders"
+                  onClick={() => setAccountOpen(false)}
+                  style={dropdownLink}
+                >
+                  My Orders
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={signOut}
+                  style={{
+                    ...dropdownLink,
+                    width: "100%",
+                    border: "none",
+                    background: "none",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <LogOut size={15} />
+                  Sign Out
+                </button>
+              </div>
+            )}
+          </div>
 
           <Link href="/cart" aria-label="Basket" className="bag">
             <ShoppingBag />
@@ -95,6 +214,15 @@ export function Header() {
     </>
   );
 }
+
+const dropdownLink: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  padding: "11px 14px",
+  color: "#fff",
+  textDecoration: "none",
+  fontSize: "13px",
+};
 
 export function Footer() {
   const [a, setA] = useState(false);
