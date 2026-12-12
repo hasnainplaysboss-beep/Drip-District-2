@@ -1,5 +1,4 @@
 
-
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/customer-auth";
@@ -81,14 +80,14 @@ export default async function AccountPage() {
 
       <p>Your Drip District customer account.</p>
 
-      <section className="auth-card">
+      <section className="auth-card" id="account">
         <h2>ACCOUNT DETAILS</h2>
         <p><strong>Name:</strong> {user.name || "Not provided"}</p>
         <p><strong>Email:</strong> {user.email}</p>
         <p><strong>Account type:</strong> Customer</p>
       </section>
 
-      <section className="section">
+      <section className="section" id="orders">
         <h2 className="section-heading">YOUR ORDERS</h2>
 
         {orders.length === 0 ? (
