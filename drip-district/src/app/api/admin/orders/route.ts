@@ -1,5 +1,6 @@
 
 
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdmin } from "@/lib/auth";
@@ -13,8 +14,6 @@ const allowedStatuses: OrderStatus[] = [
   "PROCESSING",
   "SHIPPED",
   "DELIVERED",
-  "CANCELLED",
-  "REFUNDED",
 ];
 
 export async function PATCH(req: Request) {
@@ -35,7 +34,10 @@ export async function PATCH(req: Request) {
 
     if (!orderId || !allowedStatuses.includes(status as OrderStatus)) {
       return NextResponse.json(
-        { error: "Invalid order or status." },
+        {
+          error:
+            "Invalid order or status. Cancellations and refunds must use their dedicated processes.",
+        },
         { status: 400 }
       );
     }
@@ -49,13 +51,42 @@ export async function PATCH(req: Request) {
 
     const existingOrder = await prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true },
+      select: { id: true, status: true },
     });
 
     if (!existingOrder) {
       return NextResponse.json(
         { error: "Order not found." },
         { status: 404 }
+      );
+    }
+
+    if (
+      ["CANCELLED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(
+        existingOrder.status
+      )
+    ) {
+      return NextResponse.json(
+        { error: "This order can no longer be changed." },
+        { status: 409 }
+      );
+    }
+
+    if (
+      existingOrder.status === "SHIPPED" &&
+      status !== "SHIPPED" &&
+      status !== "DELIVERED"
+    ) {
+      return NextResponse.json(
+        { error: "A shipped order cannot move backwards." },
+        { status: 409 }
+      );
+    }
+
+    if (existingOrder.status === "DELIVERED" && status !== "DELIVERED") {
+      return NextResponse.json(
+        { error: "A delivered order cannot move backwards." },
+        { status: 409 }
       );
     }
 
@@ -100,13 +131,37 @@ export async function DELETE(req: Request) {
 
     const existingOrder = await prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true },
+      include: {
+        returnRequest: true,
+      },
     });
 
     if (!existingOrder) {
       return NextResponse.json(
         { error: "Order not found." },
         { status: 404 }
+      );
+    }
+
+    const hasPayment = Boolean(
+      existingOrder.stripePaymentIntentId || existingOrder.stripeSessionId
+    );
+
+    const hasRefund =
+      Boolean(existingOrder.cancellationRefundId) ||
+      Boolean(existingOrder.returnRequest?.stripeRefundId);
+
+    if (
+      hasPayment ||
+      hasRefund ||
+      existingOrder.status !== "PENDING"
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "This order cannot be deleted because it has payment history or is no longer pending.",
+        },
+        { status: 409 }
       );
     }
 
