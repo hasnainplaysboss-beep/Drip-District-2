@@ -1,8 +1,12 @@
 
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { prisma } from "@/lib/prisma";
+import OrderCustomerActions from "./OrderCustomerActions";
+
+export const dynamic = "force-dynamic";
 
 function getTrackingUrl(carrier: string, trackingNumber: string) {
   const name = carrier.toLowerCase();
@@ -44,14 +48,19 @@ export default async function AccountPage() {
   const orders = await prisma.order.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
-    take: 5,
     select: {
       id: true,
+      orderNumber: true,
       status: true,
       totalPence: true,
       createdAt: true,
       trackingNumber: true,
       trackingCarrier: true,
+      returnRequest: {
+        select: {
+          status: true,
+        },
+      },
       items: {
         select: {
           productTitle: true,
@@ -80,7 +89,7 @@ export default async function AccountPage() {
       </section>
 
       <section className="section">
-        <h2 className="section-heading">YOUR RECENT ORDERS</h2>
+        <h2 className="section-heading">YOUR ORDERS</h2>
 
         {orders.length === 0 ? (
           <p>You haven't placed any orders yet.</p>
@@ -97,7 +106,9 @@ export default async function AccountPage() {
 
               return (
                 <div key={order.id} className="auth-card">
-                  <h3>Order #{order.id.slice(-8).toUpperCase()}</h3>
+                  <h3>
+                    ORDER #{order.orderNumber || order.id.slice(-8).toUpperCase()}
+                  </h3>
 
                   <p><strong>Status:</strong> {order.status}</p>
 
@@ -111,7 +122,7 @@ export default async function AccountPage() {
                     {order.createdAt.toLocaleDateString("en-GB")}
                   </p>
 
-                  <h4>Items</h4>
+                  <h4>ITEMS</h4>
 
                   {order.items.map((item, index) => (
                     <p key={index}>
@@ -150,6 +161,13 @@ export default async function AccountPage() {
                       )}
                     </div>
                   )}
+
+                  <OrderCustomerActions
+                    orderId={order.id}
+                    status={order.status}
+                    createdAt={order.createdAt.toISOString()}
+                    returnRequest={order.returnRequest}
+                  />
                 </div>
               );
             })}
