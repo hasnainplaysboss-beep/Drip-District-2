@@ -17,8 +17,6 @@ const statuses = [
   "PROCESSING",
   "SHIPPED",
   "DELIVERED",
-  "CANCELLED",
-  "REFUNDED",
 ];
 
 export default function OrderActions({
@@ -93,22 +91,19 @@ export default function OrderActions({
 
       if (!response.ok) {
         setMessage(result.error || "Could not delete order.");
-        setBusy(false);
         return;
       }
 
-      // Immediately hide this order from the page.
       setDeleted(true);
       router.refresh();
     } catch {
       setMessage("Something went wrong. Please try again.");
+    } finally {
       setBusy(false);
     }
   }
 
-  if (deleted) {
-    return null;
-  }
+  if (deleted) return null;
 
   return (
     <div
@@ -135,6 +130,12 @@ export default function OrderActions({
             marginTop: "6px",
           }}
         >
+          {!statuses.includes(status) && (
+            <option value={status} disabled>
+              {status}
+            </option>
+          )}
+
           {statuses.map((item) => (
             <option key={item} value={item}>
               {item}
@@ -175,11 +176,7 @@ export default function OrderActions({
         />
       </label>
 
-      <button
-        type="button"
-        onClick={saveChanges}
-        disabled={busy}
-      >
+      <button type="button" onClick={saveChanges} disabled={busy}>
         {busy ? "Saving..." : "Save order changes"}
       </button>
 
