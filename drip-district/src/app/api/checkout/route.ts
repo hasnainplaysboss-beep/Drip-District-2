@@ -1,11 +1,32 @@
 
 
+
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+import { randomInt } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getCustomerSession } from "@/lib/customer-auth";
 
 export const runtime = "nodejs";
+
+async function generateOrderNumber() {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const number = `DP-${randomInt(0, 1000000)
+      .toString()
+      .padStart(6, "0")}`;
+
+    const existing = await prisma.order.findUnique({
+      where: { orderNumber: number },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      return number;
+    }
+  }
+
+  throw new Error("Unable to generate a unique order number. Please try again.");
+}
 
 export async function POST(req: Request) {
   try {
@@ -25,7 +46,12 @@ export async function POST(req: Request) {
     const items = body.items;
     const deliveryOption = body.deliveryOption;
 
-    if (!email.includes("@") || !Array.isArray(items) || !items.length || items.length > 40) {
+    if (
+      !email.includes("@") ||
+      !Array.isArray(items) ||
+      !items.length ||
+      items.length > 40
+    ) {
       return NextResponse.json(
         { error: "Enter a valid email and add items to your basket." },
         { status: 400 }
@@ -39,7 +65,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const ids = items.map((x: { variantId: string }) => String(x.variantId));
+    const ids = items.map(
+      (x: { variantId: string }) => String(x.variantId)
+    );
 
     if (new Set(ids).size !== ids.length) {
       return NextResponse.json(
@@ -53,14 +81,18 @@ export async function POST(req: Request) {
       include: { product: true },
     });
 
-    if (variants.length !== items.length || variants.some((v) => !v.product.active)) {
+    if (
+      variants.length !== items.length ||
+      variants.some((v) => !v.product.active)
+    ) {
       return NextResponse.json(
         { error: "One or more products are unavailable." },
         { status: 400 }
       );
     }
 
-    const expectedRegion = deliveryOption === "CHINA" ? "CHINA" : "UK";
+    const expectedRegion =
+      deliveryOption === "CHINA" ? "CHINA" : "UK";
 
     if (variants.some((v) => v.deliveryRegion !== expectedRegion)) {
       return NextResponse.json(
@@ -78,9 +110,15 @@ export async function POST(req: Request) {
       (item: { variantId: string; quantity: number }) => {
         const v = variants.find((x) => x.id === item.variantId);
 
-        if (!v) throw new Error("Product variant not found.");
+        if (!v) {
+          throw new Error("Product variant not found.");
+        }
 
-        if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > v.stock) {
+        if (
+          !Number.isInteger(item.quantity) ||
+          item.quantity < 1 ||
+          item.quantity > v.stock
+        ) {
           throw new Error(`Insufficient stock for ${v.product.title}.`);
         }
 
@@ -103,6 +141,8 @@ export async function POST(req: Request) {
             : 399;
 
     const total = subtotal + deliveryPence;
+
+    const orderNumber = await generateOrderNumber();
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const storeUrl = process.env.STORE_URL || new URL(req.url).origin;
@@ -138,7 +178,9 @@ export async function POST(req: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       customer_email: email,
-      shipping_address_collection: { allowed_countries: ["GB"] },
+      shipping_address_collection: {
+        allowed_countries: ["GB"],
+      },
       phone_number_collection: { enabled: true },
       line_items: lineItems,
       success_url: `${storeUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -148,11 +190,13 @@ export async function POST(req: Request) {
         customerId: customer?.id || "",
         deliveryOption,
         deliveryPence: String(deliveryPence),
+        orderNumber,
       },
     });
 
     await prisma.order.create({
       data: {
+        orderNumber,
         userId: customer?.id || null,
         email,
         stripeSessionId: session.id,
@@ -162,7 +206,11 @@ export async function POST(req: Request) {
         items: {
           create: cleanItems.map((x) => ({
             productTitle: x.variant.product.title,
-            variantLabel: `${x.variant.deliveryRegion}${x.variant.size ? ` / ${x.variant.size}` : ""}${x.variant.colour ? ` / ${x.variant.colour}` : ""}`,
+            variantLabel: `${x.variant.deliveryRegion}${
+              x.variant.size ? ` / ${x.variant.size}` : ""
+            }${
+              x.variant.colour ? ` / ${x.variant.colour}` : ""
+            }`,
             quantity: x.quantity,
             unitPricePence: x.variant.pricePence,
           })),
@@ -173,7 +221,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ url: session.url });
   } catch (e) {
     return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Unable to create checkout session." },
+      {
+        error:
+          e instanceof Error
+            ? e.message
+            : "Unable to create checkout session.",
+      },
       { status: 400 }
     );
   }
