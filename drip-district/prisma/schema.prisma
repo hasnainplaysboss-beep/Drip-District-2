@@ -1,5 +1,6 @@
 
 
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -23,6 +24,7 @@ enum OrderStatus {
   DELIVERED
   CANCELLED
   REFUNDED
+  PARTIALLY_REFUNDED
 }
 
 enum DeliveryRegion {
@@ -33,6 +35,14 @@ enum DeliveryRegion {
 enum SocialProvider {
   GOOGLE
   APPLE
+}
+
+enum ReturnRequestStatus {
+  PENDING
+  PROCESSING
+  APPROVED
+  REJECTED
+  REFUNDED
 }
 
 model User {
@@ -96,28 +106,36 @@ model ProductVariant {
 }
 
 model Order {
-  id                    String      @id @default(cuid())
-  userId                String?
-  user                  User?       @relation(fields: [userId], references: [id])
-  email                 String
-  status                OrderStatus @default(PENDING)
-  subtotalPence         Int
-  deliveryPence         Int
-  totalPence            Int
-  stripeSessionId       String?     @unique
-  stripePaymentIntentId String?
-  trackingNumber        String?
-  trackingCarrier       String?
-  createdAt             DateTime    @default(now())
-  items                 OrderItem[]
-  shippingName          String?
-  shippingPhone         String?
-  shippingAddress1      String?
-  shippingAddress2      String?
-  shippingCity          String?
-  shippingCounty        String?
-  shippingPostcode      String?
-  shippingCountry       String?
+  id                            String              @id @default(cuid())
+  orderNumber                   String?             @unique
+  userId                        String?
+  user                          User?               @relation(fields: [userId], references: [id])
+  email                         String
+  status                        OrderStatus         @default(PENDING)
+  subtotalPence                 Int
+  deliveryPence                 Int
+  totalPence                    Int
+  stripeSessionId               String?             @unique
+  stripePaymentIntentId         String?
+  cancellationRefundId          String?             @unique
+  cancellationRefundAmountPence Int?
+  cancelledAt                   DateTime?
+  trackingNumber                String?
+  trackingCarrier               String?
+  createdAt                     DateTime            @default(now())
+  items                         OrderItem[]
+  returnRequest                 ReturnRequest?
+  shippingName                  String?
+  shippingPhone                 String?
+  shippingAddress1              String?
+  shippingAddress2              String?
+  shippingCity                  String?
+  shippingCounty                String?
+  shippingPostcode              String?
+  shippingCountry               String?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
 
 model OrderItem {
@@ -128,6 +146,21 @@ model OrderItem {
   variantLabel   String
   quantity       Int
   unitPricePence Int
+}
+
+model ReturnRequest {
+  id                    String              @id @default(cuid())
+  orderId               String              @unique
+  order                 Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reason                String              @db.Text
+  status                ReturnRequestStatus @default(PENDING)
+  refundAmountPence     Int?
+  stripeRefundId        String?             @unique
+  adminNote             String?             @db.Text
+  requestedAt           DateTime            @default(now())
+  reviewedAt            DateTime?
+
+  @@index([status, requestedAt])
 }
 
 model Review {
