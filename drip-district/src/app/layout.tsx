@@ -1,42 +1,31 @@
 
+
 import "./auth-pages.css";
 import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { Header, Footer } from "@/components/StoreShell";
 import Chatbot from "@/components/Chatbot";
+import WelcomeGate from "@/components/WelcomeGate";
+import { getCustomerSession } from "@/lib/customer-auth";
 
 export const metadata: Metadata = {
-  title: "Drip Plugz | Designer Clothing, Tech & Accessories",
-  description:
-    "Shop Drip Plugz for designer clothing, electronics and accessories. Discover premium brands, sought-after styles and the latest essentials all in one destination.",
-  openGraph: {
-    title: "Drip Plugz | Designer Clothing, Tech & Accessories",
-    description:
-      "Shop Drip Plugz for designer clothing, electronics and accessories. Discover premium brands, sought-after styles and the latest essentials all in one destination.",
-    siteName: "Drip Plugz",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Drip Plugz | Designer Clothing, Tech & Accessories",
-    description:
-      "Shop Drip Plugz for designer clothing, electronics and accessories. Discover premium brands, sought-after styles and the latest essentials all in one destination.",
-  },
-  verification: {
-    google: "xPmMuxMa-tBKyBxvrjgswduQfOs5oZr7qoDjNrCR00o",
-  },
+  title: "Drip District",
+  description: "Discover the latest drops at Drip District.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
+  const session = await getCustomerSession();
+
   return (
-    <html lang="en-GB">
+    <html lang="en">
       <body>
         <CartProvider>
+          <WelcomeGate isLoggedIn={Boolean(session)} />
           <Header />
           <main>{children}</main>
           <Footer />
