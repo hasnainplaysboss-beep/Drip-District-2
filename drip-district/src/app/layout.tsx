@@ -10,8 +10,8 @@ import WelcomeGate from "@/components/WelcomeGate";
 import { getCustomerSession } from "@/lib/customer-auth";
 
 export const metadata: Metadata = {
-  title: "Drip District",
-  description: "Discover the latest drops at Drip District.",
+  title: "Drip Plugz | Official Online Store",
+  description: "Shop the latest clothing, accessories and electronics at Drip Plugz.",
 };
 
 export default async function RootLayout({
