@@ -10,7 +10,7 @@ import WelcomeGate from "@/components/WelcomeGate";
 import { getCustomerSession } from "@/lib/customer-auth";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://dripplugz.co.uk"),
+  metadataBase: new URL("https://www.dripplugz.co.uk"),
   title: "Drip Plugz | Official Online Store",
   description: "Shop the latest clothing, accessories and electronics at Drip Plugz.",
   alternates: {
