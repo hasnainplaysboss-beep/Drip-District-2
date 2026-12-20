@@ -139,6 +139,7 @@ export default function ProductForm({
   );
 
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const [imageDropActive, setImageDropActive] = useState(false);
 
   const [variants, setVariants] = useState<Variant[]>(
     initialProduct?.variants?.length
@@ -189,9 +190,7 @@ export default function ProductForm({
 
   const isEditing = Boolean(initialProduct);
 
-  async function chooseImages(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files || []);
-
+  async function addImages(files: File[]) {
     if (!files.length) return;
 
     const remainingSlots =
@@ -199,20 +198,17 @@ export default function ProductForm({
 
     if (files.length > remainingSlots) {
       setMessage("You can add a maximum of 8 images per product.");
-      event.target.value = "";
       return;
     }
 
     for (const file of files) {
       if (!file.type.startsWith("image/")) {
         setMessage("Please choose image files only.");
-        event.target.value = "";
         return;
       }
 
       if (file.size > 10 * 1024 * 1024) {
         setMessage("Each image must be smaller than 10MB.");
-        event.target.value = "";
         return;
       }
     }
@@ -238,11 +234,37 @@ export default function ProductForm({
 
       setSelectedImages((current) => [...current, ...newImages]);
       setMessage("");
-    } catch {
-      setMessage("Could not preview your selected photos. Please try again.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not prepare your selected photos. Please try again."
+      );
     }
+  }
 
+  async function chooseImages(event: ChangeEvent<HTMLInputElement>) {
+    await addImages(Array.from(event.target.files || []));
     event.target.value = "";
+  }
+
+  function handleImageDragOver(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    setImageDropActive(true);
+  }
+
+  function handleImageDragLeave(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setImageDropActive(false);
+    }
+  }
+
+  async function handleImageDrop(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setImageDropActive(false);
+    await addImages(Array.from(event.dataTransfer.files || []));
   }
 
   function removeExistingImage(index: number) {
@@ -500,12 +522,24 @@ export default function ProductForm({
         />
       </label>
 
-      <section style={{ display: "grid", gap: "14px" }}>
+      <section
+        onDragOver={handleImageDragOver}
+        onDragLeave={handleImageDragLeave}
+        onDrop={handleImageDrop}
+        style={{
+          display: "grid",
+          gap: "14px",
+          border: imageDropActive ? "2px dashed #111" : "2px dashed transparent",
+          background: imageDropActive ? "#f1f1f1" : "transparent",
+          padding: "8px",
+          borderRadius: "8px",
+        }}
+      >
         <h2 style={{ margin: 0 }}>PRODUCT PHOTOS</h2>
 
         <p className="muted">
-          Choose photos from your phone gallery or Files. You can select
-          multiple photos.
+          Choose photos from your phone gallery or Files, or drag and drop
+          them into this section. You can select multiple photos.
         </p>
 
         <input
