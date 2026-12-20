@@ -130,7 +130,7 @@ export default function Checkout() {
         <label style={{ display: "flex", gap: 12, alignItems: "flex-start", border: "1px solid #ccc", padding: 16, cursor: "pointer" }}><input type="radio" name="delivery" value="NEXT_DAY" checked={deliveryOption === "NEXT_DAY"} onChange={() => setDeliveryOption("NEXT_DAY")} /><span><strong>UK Next Day Delivery</strong><br /><small>Next working day</small><br /><small>£4.99</small></span></label>
       </div>}
       {!loadingRegion && isMixed && <p style={{ color: "#b91c1c", marginTop: 20 }}>Your basket contains UK and China delivery products. Please purchase them separately.</p>}
-      {!loadingRegion && !region && !message && items.length > 0 && <p style={{ color: "#b91c1c", marginTop: 20 }}>We couldn't determine your delivery region.</p>}
+      {!loadingRegion && !region && !message && items.length > 0 && <p style={{ color: "#b91c1c", marginTop: 20 }}>We couldn&apos;t determine your delivery region.</p>}
       {!loadingRegion && (isUK || isChina) && <div style={{ borderTop: "1px solid #ccc", paddingTop: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}><span>Subtotal</span><span>{formatGBP(subtotal)}</span></div>
         {discountPence > 0 && <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, color: "#16834a" }}><span>Discount</span><span>-{formatGBP(discountPence)}</span></div>}
