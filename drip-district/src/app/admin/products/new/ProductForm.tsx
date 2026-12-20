@@ -69,37 +69,72 @@ function makeSlug(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+function isSupportedImage(file: File) {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  return (
+    file.type.startsWith("image/") ||
+    ["jpg", "jpeg", "png", "webp", "gif", "avif", "heic", "heif"].includes(extension || "")
+  );
+}
+
 async function compressImage(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file);
-  const maxDimension = 1800;
-  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
+  let width = 0;
+  let height = 0;
+  let bitmap: ImageBitmap | null = null;
+  let objectUrl: string | null = null;
 
-  if (!context) {
-    bitmap.close();
-    throw new Error("Your browser could not prepare this image.");
+  try {
+    try {
+      bitmap = await createImageBitmap(file);
+      width = bitmap.width;
+      height = bitmap.height;
+    } catch {
+      // Safari and some JPEG variants need the HTML image decoder instead.
+      objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.src = objectUrl;
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error(`Could not read "${file.name}". Try exporting it as a standard JPG or PNG.`));
+      });
+      width = image.naturalWidth;
+      height = image.naturalHeight;
+      const maxDimension = 1800;
+      const scale = Math.min(1, maxDimension / Math.max(width, height));
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser could not prepare this image.");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    }
+
+    if (bitmap) {
+      const maxDimension = 1800;
+      const scale = Math.min(1, maxDimension / Math.max(width, height));
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser could not prepare this image.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    }
+  } finally {
+    bitmap?.close();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
-
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
 
   let quality = 0.82;
   let blob: Blob | null = null;
-
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/webp", quality)
     );
-
     if (blob && blob.size <= 4 * 1024 * 1024) break;
     quality -= 0.12;
   }
 
   if (!blob || blob.size > 4 * 1024 * 1024) {
-    throw new Error("This image is too large to upload. Try a smaller image.");
+    throw new Error(`"${file.name}" could not be compressed below 4MB. Try a smaller image.`);
   }
 
   const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
