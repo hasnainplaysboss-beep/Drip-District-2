@@ -869,7 +869,7 @@ export default function ProductForm({
                         style={{ ...fieldStyle, padding: "10px", fontSize: "14px" }}
                       >
                         <option value="">No colour (general photo)</option>
-                        {[...new Set(isEditing ? (initialProduct?.variants.map((variant) => variant.colour).filter((colour): colour is string => Boolean(colour)) || []) : coloursInput.split(",").map((colour) => colour.trim()).filter(Boolean))].map((colour) => (
+                        {(isEditing ? Array.from(new Set((initialProduct?.variants ?? []).map((variant) => variant.colour).filter(Boolean))) : Array.from(new Set(coloursInput.split(",").map((colour) => colour.trim()).filter(Boolean)))).map((colour) => (
                           <option key={colour} value={colour}>{colour}</option>
                         ))}
                       </select>
