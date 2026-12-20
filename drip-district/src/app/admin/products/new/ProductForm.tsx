@@ -123,7 +123,6 @@ export default function ProductForm({
   initialProduct?: ExistingProduct;
 }) {
   const router = useRouter();
-  const imageInput = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState(initialProduct?.title || "");
   const [slug, setSlug] = useState(initialProduct?.slug || "");
@@ -229,39 +228,6 @@ export default function ProductForm({
   async function chooseImages(event: ChangeEvent<HTMLInputElement>) {
     await processImageFiles(Array.from(event.target.files || []));
     event.target.value = "";
-  }
-
-  const [isDraggingImages, setIsDraggingImages] = useState(false);
-
-  function handleImageDragOver(event: React.DragEvent<HTMLElement>) {
-    // Finder files must be explicitly accepted during drag-over or macOS shows
-    // the no-drop/bin cursor and never sends a drop event.
-    event.preventDefault();
-    event.stopPropagation();
-    event.dataTransfer.dropEffect = "copy";
-    setIsDraggingImages(true);
-  }
-
-  function handleImageDrop(event: React.DragEvent<HTMLElement>) {
-    event.preventDefault();
-    event.stopPropagation();
-    setIsDraggingImages(false);
-
-    // Safari and Chromium can expose Finder drops through either files or items.
-    const itemFiles = Array.from(event.dataTransfer.items || [])
-      .filter((item) => item.kind === "file")
-      .map((item) => item.getAsFile())
-      .filter((file): file is File => file !== null);
-    const files = itemFiles.length
-      ? itemFiles
-      : Array.from(event.dataTransfer.files || []);
-
-    if (!files.length) {
-      setMessage("No files were received. Drag image files from Finder directly onto this drop area.");
-      return;
-    }
-
-    void processImageFiles(files);
   }
 
   function removeExistingImage(index: number) {
@@ -457,18 +423,6 @@ export default function ProductForm({
   return (
     <form
       onSubmit={saveProduct}
-      onDragOver={(event) => {
-        // Prevent the browser from treating Finder file drops as navigation.
-        if (Array.from(event.dataTransfer.types || []).includes("Files")) {
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "copy";
-        }
-      }}
-      onDrop={(event) => {
-        if (Array.from(event.dataTransfer.types || []).includes("Files")) {
-          event.preventDefault();
-        }
-      }}
       style={{
         display: "grid",
         gap: "24px",
@@ -548,41 +502,49 @@ export default function ProductForm({
           style={fieldStyle}
         />
 
-        <div
-          onDragEnter={handleImageDragOver}
-          onDragOver={handleImageDragOver}
-          onDragLeave={(event) => {
+        <label
+          onDragEnter={(event) => {
             event.preventDefault();
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-              setIsDraggingImages(false);
-            }
+            setIsDraggingImages(true);
           }}
-          onDropCapture={handleImageDrop}
-          onDrop={handleImageDrop}
-          onClick={() => imageInput.current?.click()}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              imageInput.current?.click();
-            }
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            setIsDraggingImages(true);
           }}
+          onDragLeave={() => setIsDraggingImages(false)}
+          onDrop={() => setIsDraggingImages(false)}
           style={{
+            position: "relative",
             border: isDraggingImages ? "2px dashed #111" : "2px dashed #999",
             background: isDraggingImages ? "#eeeeee" : "#fafafa",
             color: "#111",
             padding: "30px 18px",
             textAlign: "center",
-            cursor: "pointer",
+            cursor: "copy",
             display: "grid",
             gap: "8px",
           }}
         >
-          <strong>{isDraggingImages ? "DROP YOUR PHOTOS HERE" : "DROP FILES IN HERE"}</strong>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={chooseImages}
+            aria-label="Drop product photos here or choose files"
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              opacity: 0,
+              cursor: "copy",
+            }}
+          />
+          <strong>DROP FILES IN HERE</strong>
           <span>Drag pictures from Downloads on your Mac and drop them here, or click to choose files.</span>
           <span className="muted">Up to 8 product photos. Images are added to this product when you save.</span>
-        </div>
+        </label>
 
         <p className="muted">
           {existingImages.length + selectedImages.length} of 8 photos selected
