@@ -189,60 +189,54 @@ export default function ProductForm({
 
   const isEditing = Boolean(initialProduct);
 
-  async function chooseImages(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files || []);
-
+  async function processImageFiles(files: File[]) {
     if (!files.length) return;
 
-    const remainingSlots =
-      8 - existingImages.length - selectedImages.length;
-
+    const remainingSlots = 8 - existingImages.length - selectedImages.length;
     if (files.length > remainingSlots) {
       setMessage("You can add a maximum of 8 images per product.");
-      event.target.value = "";
       return;
     }
 
     for (const file of files) {
       if (!file.type.startsWith("image/")) {
         setMessage("Please choose image files only.");
-        event.target.value = "";
         return;
       }
-
       if (file.size > 10 * 1024 * 1024) {
         setMessage("Each image must be smaller than 10MB.");
-        event.target.value = "";
         return;
       }
     }
 
     try {
-      const newImages = await Promise.all(
-        files.map(async (originalFile) => {
-          const file = await compressImage(originalFile);
-          return new Promise<SelectedImage>((resolve, reject) => {
-            const reader = new FileReader();
-
-            reader.onload = () => {
-              resolve({ file, preview: String(reader.result) });
-            };
-
-            reader.onerror = () =>
-              reject(new Error("Could not preview image."));
-
-            reader.readAsDataURL(file);
-          });
-        })
-      );
-
+      const newImages = await Promise.all(files.map(async (originalFile) => {
+        const file = await compressImage(originalFile);
+        return new Promise<SelectedImage>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve({ file, preview: String(reader.result) });
+          reader.onerror = () => reject(new Error("Could not preview image."));
+          reader.readAsDataURL(file);
+        });
+      }));
       setSelectedImages((current) => [...current, ...newImages]);
       setMessage("");
-    } catch {
-      setMessage("Could not preview your selected photos. Please try again.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not prepare those photos. Please try again.");
     }
+  }
 
+  async function chooseImages(event: ChangeEvent<HTMLInputElement>) {
+    await processImageFiles(Array.from(event.target.files || []));
     event.target.value = "";
+  }
+
+  const [isDraggingImages, setIsDraggingImages] = useState(false);
+
+  function handleImageDrop(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDraggingImages(false);
+    void processImageFiles(Array.from(event.dataTransfer.files || []));
   }
 
   function removeExistingImage(index: number) {
@@ -516,6 +510,48 @@ export default function ProductForm({
           onChange={chooseImages}
           style={fieldStyle}
         />
+
+        <div
+          onDragEnter={(event) => {
+            event.preventDefault();
+            setIsDraggingImages(true);
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            setIsDraggingImages(true);
+          }}
+          onDragLeave={(event) => {
+            event.preventDefault();
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setIsDraggingImages(false);
+            }
+          }}
+          onDrop={handleImageDrop}
+          onClick={() => imageInput.current?.click()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              imageInput.current?.click();
+            }
+          }}
+          style={{
+            border: isDraggingImages ? "2px dashed #111" : "2px dashed #999",
+            background: isDraggingImages ? "#eeeeee" : "#fafafa",
+            color: "#111",
+            padding: "30px 18px",
+            textAlign: "center",
+            cursor: "pointer",
+            display: "grid",
+            gap: "8px",
+          }}
+        >
+          <strong>{isDraggingImages ? "DROP YOUR PHOTOS HERE" : "DROP FILES IN HERE"}</strong>
+          <span>Drag pictures from Downloads on your Mac and drop them here, or click to choose files.</span>
+          <span className="muted">Up to 8 product photos. Images are added to this product when you save.</span>
+        </div>
 
         <p className="muted">
           {existingImages.length + selectedImages.length} of 8 photos selected
