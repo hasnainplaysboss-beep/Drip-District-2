@@ -91,10 +91,18 @@ export async function POST(req: Request) {
       success_url: storeUrl + "/checkout/success?session_id={CHECKOUT_SESSION_ID}", cancel_url: storeUrl + "/cart",
       metadata: { source: "drip-district", customerId: customer?.id || "", deliveryOption, deliveryPence: String(deliveryPence), orderNumber, visitorId: visitorId || "", discountCode: discountRecord?.code || "" },
     });
+    if (discountPence > 0) {
+      const appliedDiscount = session.total_details?.amount_discount ?? 0;
+      if (appliedDiscount !== discountPence) {
+        await stripe.checkout.sessions.expire(session.id).catch(() => undefined);
+        throw new Error("Stripe did not apply the full discount. You have not been charged. Please try again or contact us.");
+      }
+    }
+    const confirmedTotal = session.amount_total ?? total;
     await prisma.order.create({
       data: {
         orderNumber, userId: customer?.id || null, email, stripeSessionId: session.id,
-        subtotalPence: subtotal, deliveryPence, totalPence: total, discountCode: discountRecord?.code || null, discountPence, visitorId, discountDeviceId: deviceId,
+        subtotalPence: subtotal, deliveryPence, totalPence: confirmedTotal, discountCode: discountRecord?.code || null, discountPence, visitorId, discountDeviceId: deviceId,
         items: { create: cleanItems.map((item) => ({
           variantId: item.variant.id, productTitle: item.variant.product.title,
           variantLabel: item.variant.deliveryRegion + (item.variant.size ? " / " + item.variant.size : "") + (item.variant.colour ? " / " + item.variant.colour : ""),
