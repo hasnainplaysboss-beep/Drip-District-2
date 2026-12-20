@@ -102,7 +102,7 @@ async function compressImage(file: File): Promise<File> {
     throw new Error("This image is too large to upload. Try a smaller image.");
   }
 
-  const name = file.name.replace(/\\.[^.]+$/, "") + ".webp";
+  const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
   return new File([blob], name, { type: "image/webp", lastModified: Date.now() });
 }
 
@@ -518,7 +518,7 @@ export default function ProductForm({
 
         <input
           type="file"
-          accept="image/*"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           multiple
           onChange={chooseImages}
           style={fieldStyle}
