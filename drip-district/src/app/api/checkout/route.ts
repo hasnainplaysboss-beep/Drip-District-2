@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     const deliveryOption = body.deliveryOption;
     const visitorId = typeof body.visitorId === "string" && body.visitorId.length <= 100 ? body.visitorId : null;
     const cookieHeader = req.headers.get("cookie") || "";
-    const cookieMatch = cookieHeader.match(/(?:^|;\\s*)dd_discount_device=([a-zA-Z0-9-]{20,100})(?:;|$)/);
+    const cookieMatch = cookieHeader.match(/(?:^|;\s*)dd_discount_device=([a-zA-Z0-9-]{20,100})(?:;|$)/);
     const deviceId = cookieMatch?.[1] || randomUUID();
     if (!email.includes("@") || !Array.isArray(items) || !items.length || items.length > 40) return NextResponse.json({ error: "Enter a valid email and add items to your basket." }, { status: 400 });
     if (!["STANDARD", "NEXT_DAY", "CHINA"].includes(deliveryOption)) return NextResponse.json({ error: "Please select a delivery option." }, { status: 400 });

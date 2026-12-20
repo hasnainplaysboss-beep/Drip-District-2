@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
     const subtotalPence = Number(body.subtotalPence);
     const cookieHeader = request.headers.get("cookie") || "";
-    const cookieMatch = cookieHeader.match(/(?:^|;\\s*)dd_discount_device=([a-zA-Z0-9-]{20,100})(?:;|$)/);
+    const cookieMatch = cookieHeader.match(/(?:^|;\s*)dd_discount_device=([a-zA-Z0-9-]{20,100})(?:;|$)/);
     const deviceId = cookieMatch?.[1] || randomUUID();
     if (!code || !Number.isInteger(subtotalPence) || subtotalPence < 0) return NextResponse.json({ error: "Enter a valid discount code." }, { status: 400 });
     const discount = await prisma.discountCode.findUnique({ where: { code } });

@@ -101,7 +101,7 @@ export default function Checkout() {
     try {
       const response = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, discountCode: discountPence > 0 ? discountCode : "", visitorId, deviceId: discountDeviceId, deliveryOption: isChina ? "CHINA" : deliveryOption, items: items.map((item) => ({ variantId: item.id, quantity: item.quantity })) }),
+        body: JSON.stringify({ email, discountCode: discountPence > 0 ? discountCode : "", visitorId, deliveryOption: isChina ? "CHINA" : deliveryOption, items: items.map((item) => ({ variantId: item.id, quantity: item.quantity })) }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to start checkout.");
