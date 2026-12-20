@@ -4,9 +4,9 @@
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; redirect?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, redirect } = await searchParams;
 
   let errorMessage = "";
 
@@ -35,6 +35,7 @@ export default async function LoginPage({
         )}
 
         <form action="/api/auth/login" method="POST">
+          <input type="hidden" name="redirect" value={redirect || "/account"} />
           <label htmlFor="email">Email address</label>
           <input
             id="email"
