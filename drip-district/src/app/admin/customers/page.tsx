@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -35,7 +36,7 @@ export default async function CustomersPage() {
 
   return (
     <section className="section">
-      <div className="eyebrow">DRIP DISTRICT / ADMIN</div>
+      <div className="eyebrow">DRIPPLUGZ / <Link href="/admin" style={{ color: "inherit", textDecoration: "none" }}>ADMIN</Link></div>
 
       <h1 className="section-heading">CUSTOMERS</h1>
 
