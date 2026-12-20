@@ -1,16 +1,20 @@
-
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import LaunchModeControl from "./LaunchModeControl";
+
+export const dynamic = "force-dynamic";
 
 export default async function Admin() {
   if (!(await isAdmin())) redirect("/admin/login");
+  const setting = await prisma.siteSetting.findUnique({ where: { key: "storeComingSoon" }, select: { value: true } });
 
   return (
     <section className="section">
       <div className="eyebrow">DRIP DISTRICT / CONTROL</div>
       <h1 className="section-heading">ADMIN DASHBOARD</h1>
-
+      <LaunchModeControl initialComingSoon={setting?.value === "true"} />
       <div className="admin-grid">
         <Link href="/admin/customers">CUSTOMERS</Link>
         <Link href="/admin/revenue">REVENUE</Link>
