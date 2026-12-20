@@ -139,7 +139,7 @@ export default function RevenueDashboard({ orders }: { orders: RevenueOrder[] })
 
   return (
     <section className="section" style={{ maxWidth: 1440, margin: "0 auto" }}>
-      <div className="eyebrow">DRIP DISTRICT / ADMIN</div>
+      <div className="eyebrow">DRIPPLUGZ / <Link href="/admin" style={{ color: "inherit", textDecoration: "none" }}>ADMIN</Link></div>
       <h1 className="section-heading" style={{ marginBottom: 8 }}>REVENUE</h1>
       <p className="muted" style={{ marginTop: 0 }}>Track sales, payment dates and store performance.</p>
 
