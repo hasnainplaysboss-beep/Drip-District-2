@@ -127,6 +127,7 @@ model Order {
   discountCode                  String?
   discountPence                 Int                 @default(0)
   visitorId                     String?
+  discountDeviceId              String?
   stripeSessionId               String?             @unique
   stripePaymentIntentId         String?
   cancellationRefundId          String?             @unique
@@ -151,6 +152,7 @@ model Order {
   @@index([status, createdAt])
   @@index([paidAt])
   @@index([discountCode, email, status])
+  @@index([discountCode, discountDeviceId, status])
 }
 
 model OrderItem {

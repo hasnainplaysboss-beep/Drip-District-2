@@ -61,8 +61,8 @@ export default function DiscountCodes({ initialCodes }: { initialCodes: Code[] }
       <label>Minimum basket spend (£)<input type="number" min="0" step="0.01" value={minSpend} onChange={(e) => setMinSpend(e.target.value)} /></label>
       <label>Expiry date (optional)<input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></label>
       <label>Maximum total uses (optional)<input type="number" min="1" value={usageLimit} onChange={(e) => setUsageLimit(e.target.value)} /></label>
-      <label>Maximum uses per person (optional)<input type="number" min="1" value={perCustomerLimit} onChange={(e) => setPerCustomerLimit(e.target.value)} placeholder="For example, 1" /></label>
-      <p className="muted" style={{ margin: 0, fontSize: 13 }}>The per-person limit is counted by checkout email address. Unfinished checkouts reserve a use until the payment session expires.</p>
+      <label>Maximum uses per device (optional)<input type="number" min="1" value={perCustomerLimit} onChange={(e) => setPerCustomerLimit(e.target.value)} placeholder="For example, 1" /></label>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>The per-device limit is counted using a browser ID stored on the device. Clearing browser data or switching browsers can reset it.</p>
       <button type="button" onClick={createCode} disabled={busy || !code.trim()}>{busy ? "Saving..." : "CREATE CODE"}</button>
       {message && <p role="status">{message}</p>}
     </div>

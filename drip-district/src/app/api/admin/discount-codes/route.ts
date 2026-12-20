@@ -26,6 +26,7 @@ export async function POST(request: Request) {
     const created = await prisma.discountCode.create({ data: { code, percentOff, amountOffPence, usageLimit, perCustomerLimit, minSpendPence, expiresAt } });
     return NextResponse.json(created);
   } catch (error) {
+    console.error("Discount code creation failed:", error);
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "That discount code already exists." }, { status: 409 });
     return NextResponse.json({ error: "Unable to create discount code." }, { status: 500 });
   }

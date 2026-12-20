@@ -21,6 +21,7 @@ export default function Checkout() {
   const [discountMessage, setDiscountMessage] = useState("");
   const [discountBusy, setDiscountBusy] = useState(false);
   const [visitorId, setVisitorId] = useState("");
+  const [discountDeviceId, setDiscountDeviceId] = useState("");
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const freeStandardDelivery = subtotal >= 7500;
@@ -39,6 +40,9 @@ export default function Checkout() {
       setVisitorId(id);
     }
     prepareAnalytics();
+    let deviceId = localStorage.getItem("dd_discount_device_id");
+    if (!deviceId) { deviceId = crypto.randomUUID(); localStorage.setItem("dd_discount_device_id", deviceId); }
+    setDiscountDeviceId(deviceId);
     window.addEventListener("dd-analytics-consent", prepareAnalytics);
     const recoveryToken = new URLSearchParams(window.location.search).get("recovery");
     if (recoveryToken) {
@@ -81,9 +85,10 @@ export default function Checkout() {
   }, [visitorId]);
 
   async function applyDiscount() {
+    if (!discountDeviceId) { setDiscountMessage("Preparing device check. Please try again."); return; }
     setDiscountBusy(true); setDiscountMessage("");
     try {
-      const response = await fetch("/api/discount-codes/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: discountCode, subtotalPence: subtotal }) });
+      const response = await fetch("/api/discount-codes/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: discountCode, subtotalPence: subtotal, deviceId: discountDeviceId }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "That discount code cannot be used.");
       setDiscountPence(data.discountPence); setDiscountCode(data.code); setDiscountMessage("Discount applied.");
@@ -101,7 +106,7 @@ export default function Checkout() {
     try {
       const response = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, discountCode: discountPence > 0 ? discountCode : "", visitorId, deliveryOption: isChina ? "CHINA" : deliveryOption, items: items.map((item) => ({ variantId: item.id, quantity: item.quantity })) }),
+        body: JSON.stringify({ email, discountCode: discountPence > 0 ? discountCode : "", visitorId, deviceId: discountDeviceId, deliveryOption: isChina ? "CHINA" : deliveryOption, items: items.map((item) => ({ variantId: item.id, quantity: item.quantity })) }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to start checkout.");

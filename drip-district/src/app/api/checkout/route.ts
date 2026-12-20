@@ -24,6 +24,7 @@ export async function POST(req: Request) {
     const items = body.items;
     const deliveryOption = body.deliveryOption;
     const visitorId = typeof body.visitorId === "string" && body.visitorId.length <= 100 ? body.visitorId : null;
+    const deviceId = typeof body.deviceId === "string" && /^[a-zA-Z0-9-]{20,100}$/.test(body.deviceId) ? body.deviceId : null;
     if (!email.includes("@") || !Array.isArray(items) || !items.length || items.length > 40) return NextResponse.json({ error: "Enter a valid email and add items to your basket." }, { status: 400 });
     if (!["STANDARD", "NEXT_DAY", "CHINA"].includes(deliveryOption)) return NextResponse.json({ error: "Please select a delivery option." }, { status: 400 });
     const ids = items.map((item: { variantId: string }) => String(item.variantId));
@@ -49,10 +50,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "That discount code is invalid, expired or doesn't meet its minimum spend." }, { status: 400 });
       }
       if (discount.perCustomerLimit !== null) {
-        const customerUses = await prisma.order.count({
-          where: { email, discountCode: discount.code, status: { not: "CANCELLED" } },
+        if (!deviceId) return NextResponse.json({ error: "We could not verify this device. Refresh checkout and try again." }, { status: 400 });
+        const deviceUses = await prisma.order.count({
+          where: { discountDeviceId: deviceId, discountCode: discount.code, status: { not: "CANCELLED" } },
         });
-        if (customerUses >= discount.perCustomerLimit) {
+        if (deviceUses >= discount.perCustomerLimit) {
           return NextResponse.json({ error: "You have reached the maximum number of times this discount code can be used." }, { status: 400 });
         }
       }
@@ -85,7 +87,7 @@ export async function POST(req: Request) {
     await prisma.order.create({
       data: {
         orderNumber, userId: customer?.id || null, email, stripeSessionId: session.id,
-        subtotalPence: subtotal, deliveryPence, totalPence: total, discountCode: discountRecord?.code || null, discountPence, visitorId,
+        subtotalPence: subtotal, deliveryPence, totalPence: total, discountCode: discountRecord?.code || null, discountPence, visitorId, discountDeviceId: deviceId,
         items: { create: cleanItems.map((item) => ({
           variantId: item.variant.id, productTitle: item.variant.product.title,
           variantLabel: item.variant.deliveryRegion + (item.variant.size ? " / " + item.variant.size : "") + (item.variant.colour ? " / " + item.variant.colour : ""),
