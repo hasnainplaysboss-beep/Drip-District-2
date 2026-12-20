@@ -351,3 +351,21 @@
   background-repeat: no-repeat;
   background-position: center;
 }
+
+
+/* Responsive spacing between product cards */
+.product-grid {
+  gap: 8px;
+}
+.featured-carousel {
+  gap: 8px !important;
+}
+@media (max-width: 640px) {
+  .product-grid {
+    column-gap: 18px;
+    row-gap: 26px;
+  }
+  .featured-carousel {
+    gap: 18px !important;
+  }
+}
