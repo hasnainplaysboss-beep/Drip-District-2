@@ -360,7 +360,16 @@ export default function ProductForm({
     const selected = photo.kind === "new"
       ? selectedImages.find((image) => `new:${image.id}` === photo.id)
       : null;
-    setCropTarget(photo);
+    let cropSource = photo.src;
+    if (photo.kind === "existing" && initialProduct) {
+      const marker = "/image/upload/";
+      const currentPath = photo.src.slice(photo.src.indexOf(marker) + marker.length);
+      cropSource = initialProduct.images.find((originalUrl) => {
+        const originalIndex = originalUrl.indexOf(marker);
+        return originalIndex >= 0 && currentPath.endsWith(originalUrl.slice(originalIndex + marker.length));
+      }) || photo.src;
+    }
+    setCropTarget({ ...photo, src: cropSource });
     setCropDimensions(null);
     setCropZoom(selected?.cropPosition?.zoom || 1);
     setCropX(selected?.cropPosition?.x ?? 50);
@@ -375,14 +384,13 @@ export default function ProductForm({
     const transform = `c_crop,g_custom,w_${size},h_${size},x_${x},y_${y}`;
 
     if (cropTarget.kind === "existing") {
-      const originalUrl = cropTarget.id.slice("existing:".length);
+      const currentUrl = cropTarget.id.slice("existing:".length);
+      const croppedUrl = applyCloudinaryCrop(cropTarget.src, transform);
       setExistingImages((current) =>
-        current.map((url) => url === originalUrl ? applyCloudinaryCrop(url, transform) : url)
+        current.map((url) => url === currentUrl ? croppedUrl : url)
       );
       setPhotoOrder((current) =>
-        current.map((id) => id === cropTarget.id
-          ? `existing:${applyCloudinaryCrop(originalUrl, transform)}`
-          : id)
+        current.map((id) => id === cropTarget.id ? `existing:${croppedUrl}` : id)
       );
     } else {
       const imageId = cropTarget.id.slice("new:".length);
