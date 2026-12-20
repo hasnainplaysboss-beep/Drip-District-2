@@ -301,7 +301,9 @@ export function Footer() {
       <div className="legal">
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
-        <Link href="/cookies">Cookies</Link>
+        <Link href="/cookies">Cookie Policy</Link>
+        <Link href="/faq">FAQs</Link>
+        <button type="button" onClick={() => window.dispatchEvent(new Event("dd-open-cookie-settings"))} style={{ background: "none", border: 0, padding: 0, color: "inherit", cursor: "pointer", font: "inherit" }}>Cookie settings</button>
         <span>© {new Date().getFullYear()} DRIP PLUGZ</span>
       </div>
     </footer>
