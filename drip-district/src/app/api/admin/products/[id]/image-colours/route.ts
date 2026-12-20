@@ -45,7 +45,7 @@ export async function POST(
         .filter((colour): colour is string => Boolean(colour))
     );
 
-    if (imageColours.some((colour) => colour && !existingColours.has(colour.toLowerCase()))) {
+    if (imageColours.some((colour: string) => colour.length > 0 && !existingColours.has(colour.toLowerCase()))) {
       return NextResponse.json(
         { error: "Choose only colours that already have product variations." },
         { status: 400 }
