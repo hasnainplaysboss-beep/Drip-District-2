@@ -39,3 +39,21 @@ export async function PATCH(request: Request) {
     return NextResponse.json(await prisma.discountCode.update({ where: { id: body.id }, data: { active: body.active } }));
   } catch { return NextResponse.json({ error: "Unable to update discount code." }, { status: 500 }); }
 }
+
+
+export async function DELETE(request: Request) {
+  try {
+    if (!(await isAdmin())) return NextResponse.json({ error: "Admin access required." }, { status: 401 });
+    const body = await request.json();
+    if (typeof body.id !== "string" || !body.id.trim()) {
+      return NextResponse.json({ error: "A valid discount code ID is required." }, { status: 400 });
+    }
+    await prisma.discountCode.delete({ where: { id: body.id } });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
+      return NextResponse.json({ error: "That discount code no longer exists." }, { status: 404 });
+    }
+    return NextResponse.json({ error: "Unable to delete discount code." }, { status: 500 });
+  }
+}

@@ -39,6 +39,19 @@ export default function DiscountCodes({ initialCodes }: { initialCodes: Code[] }
     finally { setBusy(false); }
   }
 
+  async function deleteCode(item: Code) {
+    if (!window.confirm(`Delete discount code ${item.code}? Customers will no longer be able to use it. Existing orders will remain unchanged.`)) return;
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch("/api/admin/discount-codes", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not delete code.");
+      setCodes((current) => current.filter((entry) => entry.id !== item.id));
+      setMessage(`Discount code ${item.code} deleted.`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not delete code."); }
+    finally { setBusy(false); }
+  }
+
   return <div style={{ display: "grid", gap: 24 }}>
     <div className="simple-card" style={{ display: "grid", gap: 12 }}>
       <h2 style={{ margin: 0 }}>Create discount code</h2>
@@ -61,7 +74,7 @@ export default function DiscountCodes({ initialCodes }: { initialCodes: Code[] }
           <td style={{ padding: 12 }}>{item.usedCount}{item.usageLimit ? " / " + item.usageLimit : " / unlimited"}</td>
           <td style={{ padding: 12 }}>{item.perCustomerLimit ?? "Unlimited"}</td>
           <td style={{ padding: 12 }}>£{(item.minSpendPence / 100).toFixed(2)}</td><td style={{ padding: 12 }}>{item.expiresAt ? new Date(item.expiresAt).toLocaleDateString("en-GB") : "Never"}</td>
-          <td style={{ padding: 12 }}>{item.active ? "ACTIVE" : "PAUSED"}</td><td style={{ padding: 12 }}><button type="button" disabled={busy} onClick={() => toggle(item)}>{item.active ? "Pause" : "Activate"}</button></td>
+          <td style={{ padding: 12 }}>{item.active ? "ACTIVE" : "PAUSED"}</td><td style={{ padding: 12, display: "flex", gap: 8 }}><button type="button" disabled={busy} onClick={() => toggle(item)}>{item.active ? "Pause" : "Activate"}</button><button type="button" disabled={busy} onClick={() => deleteCode(item)} style={{ color: "#c33" }}>Delete</button></td>
         </tr>)}</tbody>
       </table>
       {!codes.length && <p className="muted">No discount codes created yet.</p>}
