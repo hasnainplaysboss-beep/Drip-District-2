@@ -12,7 +12,7 @@ export default function DiscountCodes({ initialCodes }: { initialCodes: Code[] }
   const [amountOff, setAmountOff] = useState("5");
   const [expiresAt, setExpiresAt] = useState("");
   const [usageLimit, setUsageLimit] = useState("");
-  const [perCustomerLimit, setPerCustomerLimit] = useState("");
+  const [perCustomerLimit, setPerCustomerLimit] = useState("1");
   const [minSpend, setMinSpend] = useState("0");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,8 +61,8 @@ export default function DiscountCodes({ initialCodes }: { initialCodes: Code[] }
       <label>Minimum basket spend (£)<input type="number" min="0" step="0.01" value={minSpend} onChange={(e) => setMinSpend(e.target.value)} /></label>
       <label>Expiry date (optional)<input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></label>
       <label>Maximum total uses (optional)<input type="number" min="1" value={usageLimit} onChange={(e) => setUsageLimit(e.target.value)} /></label>
-      <label>Maximum uses per person (optional)<input type="number" min="1" value={perCustomerLimit} onChange={(e) => setPerCustomerLimit(e.target.value)} placeholder="For example, 1" /></label>
-      <p className="muted" style={{ margin: 0, fontSize: 13 }}>The limit checks the browser cookie, checkout email and signed-in customer account. Clearing cookies or using another identity may still bypass it.</p>
+      <label>Maximum uses per person<input type="number" min="1" value={perCustomerLimit} onChange={(e) => setPerCustomerLimit(e.target.value)} placeholder="For example, 1" /></label>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>New discount codes default to one use per person. The limit checks the browser cookie, checkout email and signed-in customer account.</p>
       <button type="button" onClick={createCode} disabled={busy || !code.trim()}>{busy ? "Saving..." : "CREATE CODE"}</button>
       {message && <p role="status">{message}</p>}
     </div>
