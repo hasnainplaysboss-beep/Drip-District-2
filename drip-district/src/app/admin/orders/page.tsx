@@ -85,7 +85,7 @@ export default async function OrdersPage({
 
   return (
     <section className="section">
-      <div className="eyebrow">DRIP DISTRICT / ADMIN</div>
+      <div className="eyebrow">DRIPPLUGZ / <Link href="/admin" style={{ color: "inherit", textDecoration: "none" }}>ADMIN</Link></div>
 
       <h1 className="section-heading">ORDERS</h1>
 
