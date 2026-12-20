@@ -369,3 +369,15 @@
     gap: 18px !important;
   }
 }
+
+
+/* Centre product titles directly beneath their images */
+.product-card h3 {
+  width: 100%;
+  text-align: center;
+  margin: 12px 0 6px;
+}
+.product-card p {
+  text-align: center;
+  margin: 0 0 12px;
+}
