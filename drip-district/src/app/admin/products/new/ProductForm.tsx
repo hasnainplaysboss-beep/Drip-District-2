@@ -55,6 +55,8 @@ const categories = [
   "Electronics",
   "Mens Accessories",
   "Womens Accessories",
+  "Mens Footwear",
+  "Womens Footwear",
 ];
 
 const fieldStyle = {

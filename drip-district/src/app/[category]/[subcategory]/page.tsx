@@ -12,6 +12,8 @@ const categories: Record<string, string> = {
   electronics: "Electronics",
   "mens-accessories": "Mens Accessories",
   "womens-accessories": "Womens Accessories",
+  "mens-footwear": "Mens Footwear",
+  "womens-footwear": "Womens Footwear",
 };
 
 export default async function CategoryPage({
@@ -26,9 +28,11 @@ export default async function CategoryPage({
       ? `${subcategory}-clothing`
       : category === "accessories"
         ? `${subcategory}-accessories`
-        : category === "electronics"
-          ? "electronics"
-          : "";
+        : category === "footwear"
+          ? `${subcategory}-footwear`
+          : category === "electronics"
+            ? "electronics"
+            : "";
 
   const selectedCategory = categories[categoryKey];
 
