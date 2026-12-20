@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Variant = {
@@ -231,6 +231,27 @@ export default function ProductForm({
   }
 
   const [isDraggingImages, setIsDraggingImages] = useState(false);
+
+  function handleImageDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "copy";
+    setIsDraggingImages(true);
+  }
+
+  async function handleImageDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDraggingImages(false);
+    const files = Array.from(event.dataTransfer.files || []).filter((file) =>
+      file.type.startsWith("image/")
+    );
+    if (!files.length) {
+      setMessage("No image files were detected. Drag the photo files directly from Downloads into this box.");
+      return;
+    }
+    await processImageFiles(files);
+  }
 
   function removeExistingImage(index: number) {
     setExistingImages((current) =>
@@ -503,21 +524,20 @@ export default function ProductForm({
           style={fieldStyle}
         />
 
-        <label
-          onDragEnter={(event) => {
+        <div
+          onDragEnter={handleImageDragOver}
+          onDragOver={handleImageDragOver}
+          onDragLeave={(event) => {
             event.preventDefault();
-            setIsDraggingImages(true);
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setIsDraggingImages(false);
+            }
           }}
-          onDragOver={(event) => {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "copy";
-            setIsDraggingImages(true);
-          }}
-          onDragLeave={() => setIsDraggingImages(false)}
-          onDrop={() => setIsDraggingImages(false)}
+          onDrop={handleImageDrop}
+          role="region"
+          aria-label="Drop product photos here"
           style={{
-            position: "relative",
-            border: isDraggingImages ? "2px dashed #111" : "2px dashed #999",
+            border: isDraggingImages ? "3px dashed #111" : "2px dashed #999",
             background: isDraggingImages ? "#eeeeee" : "#fafafa",
             color: "#111",
             padding: "30px 18px",
@@ -527,25 +547,10 @@ export default function ProductForm({
             gap: "8px",
           }}
         >
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={chooseImages}
-            aria-label="Drop product photos here or choose files"
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              opacity: 0,
-              cursor: "copy",
-            }}
-          />
           <strong>DROP FILES IN HERE</strong>
-          <span>Drag pictures from Downloads on your Mac and drop them here, or click to choose files.</span>
+          <span>Drag pictures from Downloads on your Mac and drop them inside this box.</span>
           <span className="muted">Up to 8 product photos. Images are added to this product when you save.</span>
-        </label>
+        </div>
 
         <p className="muted">
           {existingImages.length + selectedImages.length} of 8 photos selected
