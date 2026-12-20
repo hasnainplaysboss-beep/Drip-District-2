@@ -32,9 +32,21 @@ type ExistingProduct = {
 };
 
 type SelectedImage = {
+  id: string;
   file: File;
   preview: string;
+  cropTransform?: string;
+  cropPosition?: { x: number; y: number; zoom: number };
 };
+
+function applyCloudinaryCrop(url: string, transform?: string) {
+  if (!transform) return url;
+  const marker = "/image/upload/";
+  const index = url.indexOf(marker);
+  if (index === -1) return url;
+  const insertAt = index + marker.length;
+  return `${url.slice(0, insertAt)}${transform}/${url.slice(insertAt)}`;
+}
 
 const categories = [
   "Mens Clothing",
@@ -188,6 +200,15 @@ export default function ProductForm({
   );
 
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const [photoOrder, setPhotoOrder] = useState<string[]>(
+    (initialProduct?.images || []).map((url) => `existing:${url}`)
+  );
+  const [draggedPhotoId, setDraggedPhotoId] = useState<string | null>(null);
+  const [cropTarget, setCropTarget] = useState<{ id: string; src: string; kind: "existing" | "new" } | null>(null);
+  const [cropDimensions, setCropDimensions] = useState<{ width: number; height: number } | null>(null);
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropX, setCropX] = useState(50);
+  const [cropY, setCropY] = useState(50);
 
   const [variants, setVariants] = useState<Variant[]>(
     initialProduct?.variants?.length
@@ -268,7 +289,15 @@ export default function ProductForm({
           reader.readAsDataURL(file);
         });
       }));
-      setSelectedImages((current) => [...current, ...newImages]);
+      const imagesWithIds = newImages.map((image) => ({
+        ...image,
+        id: crypto.randomUUID(),
+      }));
+      setSelectedImages((current) => [...current, ...imagesWithIds]);
+      setPhotoOrder((current) => [
+        ...current,
+        ...imagesWithIds.map((image) => `new:${image.id}`),
+      ]);
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not prepare those photos. Please try again.");
@@ -303,16 +332,69 @@ export default function ProductForm({
     await processImageFiles(files);
   }
 
-  function removeExistingImage(index: number) {
-    setExistingImages((current) =>
-      current.filter((_, imageIndex) => imageIndex !== index)
-    );
+  function removeExistingImage(url: string) {
+    setExistingImages((current) => current.filter((image) => image !== url));
+    setPhotoOrder((current) => current.filter((id) => id !== `existing:${url}`));
   }
 
-  function removeSelectedImage(index: number) {
-    setSelectedImages((current) =>
-      current.filter((_, imageIndex) => imageIndex !== index)
-    );
+  function removeSelectedImage(id: string) {
+    setSelectedImages((current) => current.filter((image) => image.id !== id));
+    setPhotoOrder((current) => current.filter((photoId) => photoId !== `new:${id}`));
+  }
+
+  function movePhoto(targetId: string) {
+    if (!draggedPhotoId || draggedPhotoId === targetId) return;
+    setPhotoOrder((current) => {
+      const next = [...current];
+      const from = next.indexOf(draggedPhotoId);
+      const to = next.indexOf(targetId);
+      if (from < 0 || to < 0) return current;
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+    setDraggedPhotoId(null);
+  }
+
+  function openCropEditor(photo: { id: string; src: string; kind: "existing" | "new" }) {
+    const selected = photo.kind === "new"
+      ? selectedImages.find((image) => `new:${image.id}` === photo.id)
+      : null;
+    setCropTarget(photo);
+    setCropDimensions(null);
+    setCropZoom(selected?.cropPosition?.zoom || 1);
+    setCropX(selected?.cropPosition?.x ?? 50);
+    setCropY(selected?.cropPosition?.y ?? 50);
+  }
+
+  function savePhotoCrop() {
+    if (!cropTarget || !cropDimensions) return;
+    const size = Math.max(1, Math.round(Math.min(cropDimensions.width, cropDimensions.height) / cropZoom));
+    const x = Math.max(0, Math.round((cropDimensions.width - size) * cropX / 100));
+    const y = Math.max(0, Math.round((cropDimensions.height - size) * cropY / 100));
+    const transform = `c_crop,g_custom,w_${size},h_${size},x_${x},y_${y}`;
+
+    if (cropTarget.kind === "existing") {
+      const originalUrl = cropTarget.id.slice("existing:".length);
+      setExistingImages((current) =>
+        current.map((url) => url === originalUrl ? applyCloudinaryCrop(url, transform) : url)
+      );
+      setPhotoOrder((current) =>
+        current.map((id) => id === cropTarget.id
+          ? `existing:${applyCloudinaryCrop(originalUrl, transform)}`
+          : id)
+      );
+    } else {
+      const imageId = cropTarget.id.slice("new:".length);
+      setSelectedImages((current) =>
+        current.map((image) => image.id === imageId
+          ? { ...image, cropTransform: transform, cropPosition: { x: cropX, y: cropY, zoom: cropZoom } }
+          : image)
+      );
+    }
+
+    setCropTarget(null);
+    setMessage("");
   }
 
   function updateVariant(
@@ -434,13 +516,20 @@ export default function ProductForm({
       form.append("featured", String(featured));
       form.append("active", String(active));
 
-      existingImages.forEach((url) => {
-        form.append("existingImages", url);
-      });
+      const orderedNewImages = photoOrder
+        .filter((photoId) => photoId.startsWith("new:"))
+        .map((photoId) => selectedImages.find((image) => `new:${image.id}` === photoId))
+        .filter((image): image is SelectedImage => Boolean(image));
+      const orderedExistingImages = photoOrder
+        .filter((photoId) => photoId.startsWith("existing:"))
+        .map((photoId) => photoId.slice("existing:".length))
+        .filter((url) => existingImages.includes(url));
 
-      for (let index = 0; index < selectedImages.length; index++) {
-        const image = selectedImages[index];
-        setMessage(`Uploading photo ${index + 1} of ${selectedImages.length}...`);
+      orderedExistingImages.forEach((url) => form.append("existingImages", url));
+
+      for (let index = 0; index < orderedNewImages.length; index++) {
+        const image = orderedNewImages[index];
+        setMessage(`Uploading photo ${index + 1} of ${orderedNewImages.length}...`);
 
         const imageForm = new FormData();
         imageForm.append("image", image.file);
@@ -455,7 +544,7 @@ export default function ProductForm({
           throw new Error(uploadResult.error || `Could not upload photo ${index + 1}.`);
         }
 
-        form.append("uploadedImageUrls", uploadResult.url);
+        form.append("uploadedImageUrls", applyCloudinaryCrop(uploadResult.url, image.cropTransform));
       }
 
       variants.forEach((variant) => {
@@ -606,9 +695,12 @@ export default function ProductForm({
           {existingImages.length + selectedImages.length} of 8 photos selected
         </p>
 
-        {existingImages.length > 0 && (
+        {photoOrder.length > 0 && (
           <>
-            <strong>EXISTING PHOTOS</strong>
+            <strong>PRODUCT PHOTO ORDER</strong>
+            <p className="muted" style={{ margin: 0 }}>
+              Drag photos to rearrange them. The first photo is the main product image. Use CROP to frame each photo.
+            </p>
             <div
               style={{
                 display: "grid",
@@ -616,71 +708,126 @@ export default function ProductForm({
                 gap: "12px",
               }}
             >
-              {existingImages.map((url, index) => (
-                <div key={url}>
-                  <img
-                    src={url}
-                    alt={`Existing product photo ${index + 1}`}
-                    style={{
-                      width: "100%",
-                      height: "160px",
-                      objectFit: "cover",
+              {photoOrder.map((photoId, index) => {
+                const isExisting = photoId.startsWith("existing:");
+                const existingUrl = isExisting ? photoId.slice("existing:".length) : "";
+                const selected = isExisting ? null : selectedImages.find((image) => `new:${image.id}` === photoId);
+                const src = isExisting ? existingUrl : selected?.preview;
+                if (!src) return null;
+                return (
+                  <div
+                    key={photoId}
+                    draggable
+                    onDragStart={() => setDraggedPhotoId(photoId)}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      movePhoto(photoId);
                     }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeExistingImage(index)}
+                    onDragEnd={() => setDraggedPhotoId(null)}
                     style={{
-                      width: "100%",
-                      padding: "10px",
-                      marginTop: "5px",
+                      border: draggedPhotoId === photoId ? "2px dashed #111" : "1px solid #aaa",
+                      padding: "8px",
+                      display: "grid",
+                      gap: "6px",
+                      background: "#fff",
                     }}
                   >
-                    REMOVE PHOTO
-                  </button>
-                </div>
-              ))}
+                    <img
+                      src={src}
+                      alt={`Product photo ${index + 1}`}
+                      style={{
+                        width: "100%",
+                        height: "160px",
+                        objectFit: "cover",
+                        objectPosition: selected?.cropPosition
+                          ? `${selected.cropPosition.x}% ${selected.cropPosition.y}%`
+                          : "center",
+                        transform: selected?.cropPosition ? `scale(${selected.cropPosition.zoom})` : undefined,
+                      }}
+                    />
+                    <strong>{index === 0 ? "MAIN PHOTO" : `PHOTO ${index + 1}`}</strong>
+                    <button
+                      type="button"
+                      onClick={() => openCropEditor({
+                        id: photoId,
+                        src,
+                        kind: isExisting ? "existing" : "new",
+                      })}
+                      style={{ width: "100%", padding: "10px" }}
+                    >
+                      CROP PHOTO
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => isExisting ? removeExistingImage(existingUrl) : selected && removeSelectedImage(selected.id)}
+                      style={{ width: "100%", padding: "10px" }}
+                    >
+                      REMOVE PHOTO
+                    </button>
+                    <small className="muted">Drag this photo to change its position.</small>
+                  </div>
+                );
+              })}
             </div>
           </>
         )}
 
-        {selectedImages.length > 0 && (
-          <>
-            <strong>NEW PHOTOS</strong>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                gap: "12px",
-              }}
-            >
-              {selectedImages.map((image, index) => (
-                <div key={`${image.file.name}-${index}`}>
-                  <img
-                    src={image.preview}
-                    alt={`New product photo ${index + 1}`}
-                    style={{
-                      width: "100%",
-                      height: "160px",
-                      objectFit: "cover",
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeSelectedImage(index)}
-                    style={{
-                      width: "100%",
-                      padding: "10px",
-                      marginTop: "5px",
-                    }}
-                  >
-                    REMOVE PHOTO
-                  </button>
-                </div>
-              ))}
+        {cropTarget && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Crop product photo"
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 1000,
+              background: "rgba(0,0,0,0.75)",
+              display: "grid",
+              placeItems: "center",
+              padding: "18px",
+            }}
+          >
+            <div style={{ width: "100%", maxWidth: "480px", maxHeight: "90vh", overflowY: "auto", background: "#fff", color: "#111", padding: "18px", display: "grid", gap: "14px" }}>
+              <h3 style={{ margin: 0 }}>CROP PHOTO</h3>
+              <div style={{ width: "100%", aspectRatio: "1", overflow: "hidden", background: "#eee" }}>
+                <img
+                  src={cropTarget.src}
+                  alt="Crop preview"
+                  onLoad={(event) => setCropDimensions({
+                    width: event.currentTarget.naturalWidth,
+                    height: event.currentTarget.naturalHeight,
+                  })}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    objectPosition: `${cropX}% ${cropY}%`,
+                    transform: `scale(${cropZoom})`,
+                  }}
+                />
+              </div>
+              <label style={labelStyle}>
+                Zoom
+                <input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={(event) => setCropZoom(Number(event.target.value))} />
+              </label>
+              <label style={labelStyle}>
+                Move left / right
+                <input type="range" min="0" max="100" value={cropX} onChange={(event) => setCropX(Number(event.target.value))} />
+              </label>
+              <label style={labelStyle}>
+                Move up / down
+                <input type="range" min="0" max="100" value={cropY} onChange={(event) => setCropY(Number(event.target.value))} />
+              </label>
+              <p className="muted" style={{ margin: 0 }}>Square crop. The original photo is kept; this only changes how it is framed in the shop.</p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                <button type="button" onClick={() => setCropTarget(null)} style={{ padding: "13px" }}>CANCEL</button>
+                <button type="button" disabled={!cropDimensions} onClick={savePhotoCrop} style={{ padding: "13px", background: "#111", color: "#fff" }}>SAVE CROP</button>
+              </div>
             </div>
-          </>
+          </div>
         )}
+
       </section>
 
       <section style={{ display: "grid", gap: "16px" }}>
