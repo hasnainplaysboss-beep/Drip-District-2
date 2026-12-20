@@ -273,12 +273,6 @@ export default function ProductForm({
   async function processImageFiles(files: File[]) {
     if (!files.length) return;
 
-    const remainingSlots = 8 - existingImages.length - selectedImages.length;
-    if (files.length > remainingSlots) {
-      setMessage("You can add a maximum of 8 images per product.");
-      return;
-    }
-
     for (const file of files) {
       if (!file.type.startsWith("image/")) {
         setMessage("Please choose image files only.");
@@ -291,25 +285,23 @@ export default function ProductForm({
     }
 
     try {
-      const newImages = await Promise.all(files.map(async (originalFile) => {
+      // Process one at a time so selecting a large batch does not create
+      // many full-size canvases and previews in memory simultaneously.
+      for (const originalFile of files) {
         const file = await compressImage(originalFile);
-        return new Promise<SelectedImage>((resolve, reject) => {
+        const image = await new Promise<SelectedImage>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve({ id: crypto.randomUUID(), file, preview: String(reader.result) });
           reader.onerror = () => reject(new Error("Could not preview image."));
           reader.readAsDataURL(file);
         });
-      }));
-      const imagesWithIds = newImages;
-      setSelectedImages((current) => [...current, ...imagesWithIds]);
-      setImageColourByPhotoId((current) => ({
-        ...current,
-        ...Object.fromEntries(imagesWithIds.map((image) => [`new:${image.id}`, ""])),
-      }));
-      setPhotoOrder((current) => [
-        ...current,
-        ...imagesWithIds.map((image) => `new:${image.id}`),
-      ]);
+        setSelectedImages((current) => [...current, image]);
+        setImageColourByPhotoId((current) => ({
+          ...current,
+          [`new:${image.id}`]: "",
+        }));
+        setPhotoOrder((current) => [...current, `new:${image.id}`]);
+      }
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not prepare those photos. Please try again.");
@@ -562,11 +554,6 @@ export default function ProductForm({
       return;
     }
 
-    if (existingImages.length + selectedImages.length > 8) {
-      setMessage("A product can have a maximum of 8 images.");
-      return;
-    }
-
     if (variants.length === 0) {
       setMessage("Please generate at least one product variant.");
       return;
@@ -790,11 +777,11 @@ export default function ProductForm({
         >
           <strong>DROP FILES IN HERE</strong>
           <span>Drag pictures from Downloads on your Mac and drop them inside this box.</span>
-          <span className="muted">Up to 8 product photos. Images are added to this product when you save.</span>
+          <span className="muted">Add as many product photos as you need. Images are added to this product when you save.</span>
         </div>
 
         <p className="muted">
-          {existingImages.length + selectedImages.length} of 8 photos selected
+          {existingImages.length + selectedImages.length} photos selected
         </p>
 
         {photoOrder.length > 0 && (

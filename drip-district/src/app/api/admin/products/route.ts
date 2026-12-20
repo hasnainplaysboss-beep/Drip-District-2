@@ -219,8 +219,7 @@ export async function POST(request: Request) {
       : [...keptImages, ...validUploadedUrls];
 
     if (
-      images.length !== (orderedImageUrls.length || keptImages.length + validUploadedUrls.length) ||
-      images.length > 8
+      images.length !== (orderedImageUrls.length || keptImages.length + validUploadedUrls.length)
     ) {
       return NextResponse.json(
         { error: "The product photo order is invalid. Please check your photos and try again." },
