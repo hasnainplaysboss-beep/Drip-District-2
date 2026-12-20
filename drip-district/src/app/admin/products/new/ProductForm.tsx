@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Variant = {
@@ -248,20 +248,20 @@ export default function ProductForm({
     event.target.value = "";
   }
 
-  function handleImageDragOver(event: React.DragEvent<HTMLElement>) {
+  function handleImageDragOver(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
     setImageDropActive(true);
   }
 
-  function handleImageDragLeave(event: React.DragEvent<HTMLElement>) {
+  function handleImageDragLeave(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
       setImageDropActive(false);
     }
   }
 
-  async function handleImageDrop(event: React.DragEvent<HTMLElement>) {
+  async function handleImageDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     setImageDropActive(false);
     await addImages(Array.from(event.dataTransfer.files || []));
