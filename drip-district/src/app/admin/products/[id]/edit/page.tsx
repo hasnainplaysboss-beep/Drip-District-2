@@ -24,6 +24,7 @@ export default async function EditProductPage({
       category: true,
       description: true,
       images: true,
+      imageColours: true,
       featured: true,
       active: true,
       variants: {

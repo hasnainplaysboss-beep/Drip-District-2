@@ -1,17 +1,29 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function ProductGallery({
   images,
+  imageColours,
+  selectedColour,
   title,
 }: {
   images: string[];
+  imageColours: string[];
+  selectedColour: string | null;
   title: string;
 }) {
   const [current, setCurrent] = useState(0);
   const touchStart = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!selectedColour) return;
+    const matchingImage = imageColours.findIndex(
+      (colour) => colour.trim().toLowerCase() === selectedColour.trim().toLowerCase()
+    );
+    if (matchingImage >= 0) setCurrent(matchingImage);
+  }, [selectedColour, imageColours]);
 
   function handleTouchStart(e: React.TouchEvent) {
     touchStart.current = e.touches[0].clientX;

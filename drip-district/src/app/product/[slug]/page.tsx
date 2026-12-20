@@ -1,8 +1,7 @@
 
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import ProductBuy from "./ProductBuy";
-import ProductGallery from "./ProductGallery";
+import ProductExperience from "./ProductExperience";
 import ProductReviews from "./ProductReviews";
 
 export const dynamic = "force-dynamic";
@@ -40,32 +39,25 @@ export default async function ProductPage({
         <h1>{p.title}</h1>
       </div>
 
-      <section className="section product-detail-layout">
-        <div className="product-detail-gallery">
-          <ProductGallery images={p.images} title={p.title} />
-        </div>
-
-        <div className="product-detail-info">
-          <p>{p.description}</p>
-
-          <p>{p.reviews.length} customer reviews</p>
-
-          <ProductBuy
-            product={{
-              id: p.id,
-              title: p.title,
-              variants: p.variants.map((v) => ({
-                id: v.id,
-                pricePence: v.pricePence,
-                region: v.deliveryRegion,
-                stock: v.stock,
-                size: v.size,
-                colour: v.colour,
-              })),
-            }}
-          />
-        </div>
-      </section>
+      <ProductExperience
+        images={p.images}
+        imageColours={p.imageColours}
+        title={p.title}
+        description={p.description}
+        reviewCount={p.reviews.length}
+        product={{
+          id: p.id,
+          title: p.title,
+          variants: p.variants.map((v) => ({
+            id: v.id,
+            pricePence: v.pricePence,
+            region: v.deliveryRegion,
+            stock: v.stock,
+            size: v.size,
+            colour: v.colour,
+          })),
+        }}
+      />
 
       <section className="section">
         <h2 className="section-heading">CUSTOMER REVIEWS</h2>

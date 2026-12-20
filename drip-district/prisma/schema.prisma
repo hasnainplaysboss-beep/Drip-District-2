@@ -86,6 +86,7 @@ model Product {
   category      String
   subcategory   String?
   images        String[]
+  imageColours  String[] @default([])
   colours       String[]
   sizes         String[]
   active        Boolean  @default(true)
