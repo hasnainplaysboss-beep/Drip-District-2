@@ -110,7 +110,7 @@ export default async function Home() {
       {featuredProducts.length > 0 && (
         <section className="section">
           <div className="eyebrow">HANDPICKED FOR YOU</div>
-          <h2 className="section-heading">FEATURED PRODUCTS</h2>
+          <h2 className="section-heading">BEST SELLERS</h2>
 
           <div
             className="featured-carousel"
