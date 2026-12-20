@@ -238,12 +238,30 @@ export async function POST(request: Request) {
       ),
     ] as string[];
 
+    const orderedImageColours = form.getAll("orderedImageColours").map(String);
+    if (orderedImageColours.length !== images.length) {
+      return NextResponse.json(
+        { error: "Each product photo needs a matching colour selection. Please check the photo settings and save again." },
+        { status: 400 }
+      );
+    }
+
+    const imageColours = orderedImageColours.map((colour) => colour.trim());
+    const allowedColours = new Set(uniqueColours.map((colour) => colour.toLowerCase()));
+    if (imageColours.some((colour) => colour && !allowedColours.has(colour.toLowerCase()))) {
+      return NextResponse.json(
+        { error: "A photo is assigned to a colour that is not in this product's variants. Update the product colours and try again." },
+        { status: 400 }
+      );
+    }
+
     const productData = {
       title,
       slug,
       category,
       description,
       images,
+      imageColours,
       sizes: uniqueSizes,
       colours: uniqueColours,
       featured: form.get("featured") === "true",
