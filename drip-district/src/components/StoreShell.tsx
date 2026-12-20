@@ -20,9 +20,32 @@ export function Header() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [activeMegaMenu, setActiveMegaMenu] = useState<"men" | "women" | null>(null);
+  const [searchSuggestions, setSearchSuggestions] = useState<string[]>(["Search products"]);
+  const [searchSuggestionIndex, setSearchSuggestionIndex] = useState(0);
   const accountRef = useRef<HTMLDivElement>(null);
   const { count, items, remove } = useCart();
   const cartTotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/search-suggestions")
+      .then((response) => response.ok ? response.json() : [])
+      .then((names: unknown) => {
+        if (!cancelled && Array.isArray(names)) {
+          const validNames = names.filter((name): name is string => typeof name === "string" && name.trim().length > 0);
+          if (validNames.length) setSearchSuggestions(validNames);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setSearchSuggestionIndex((current) => (current + 1) % searchSuggestions.length);
+    }, 2600);
+    return () => window.clearInterval(interval);
+  }, [searchSuggestions.length]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -93,7 +116,7 @@ export function Header() {
 
           <form className="header-search" action="/shop" method="get" role="search">
             <Search aria-hidden="true" />
-            <input type="search" name="q" placeholder="Search" aria-label="Search products" />
+            <input type="search" name="q" placeholder={searchSuggestions[searchSuggestionIndex] ? `Search ${searchSuggestions[searchSuggestionIndex]}` : "Search products"} aria-label="Search products" />
             <button type="submit">SEARCH</button>
           </form>
           <div className="header-actions">

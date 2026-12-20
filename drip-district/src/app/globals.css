@@ -286,3 +286,22 @@
 @keyframes cartDrawerIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @keyframes cartBackdropIn{from{opacity:0}to{opacity:1}}
 @media(max-width:480px){.cart-drawer-header{padding:17px 18px}.cart-drawer-items{padding:0 18px}.cart-drawer-summary{padding:18px}.cart-drawer-item{grid-template-columns:66px minmax(0,1fr) auto;gap:10px}.cart-drawer-item>img,.cart-drawer-item-placeholder{width:66px;height:82px}}
+
+
+/* Black search field with white outline and rotating product suggestions */
+.header-top-row .header-search{
+  background:#050505!important;
+  border:1px solid #fff!important;
+  border-radius:2px!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+.header-top-row .header-search svg{color:#fff!important;stroke:#fff!important;flex:0 0 auto}
+.header-top-row .header-search input{
+  background:transparent!important;
+  color:#fff!important;
+  caret-color:#fff;
+}
+.header-top-row .header-search input::placeholder{color:#fff!important;opacity:.88!important}
+.header-top-row .header-search input::-webkit-search-cancel-button{filter:invert(1)}
+.header-top-row .header-search button{color:#fff!important;background:transparent!important;border-left:1px solid rgba(255,255,255,.45)!important}
