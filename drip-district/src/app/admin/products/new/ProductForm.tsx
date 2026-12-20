@@ -356,6 +356,18 @@ export default function ProductForm({
     setDraggedPhotoId(null);
   }
 
+  function movePhotoByStep(photoId: string, step: number) {
+    setPhotoOrder((current) => {
+      const from = current.indexOf(photoId);
+      const to = from + step;
+      if (from < 0 || to < 0 || to >= current.length) return current;
+      const next = [...current];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+  }
+
   function openCropEditor(photo: { id: string; src: string; kind: "existing" | "new" }) {
     const selected = photo.kind === "new"
       ? selectedImages.find((image) => `new:${image.id}` === photo.id)
@@ -767,6 +779,24 @@ export default function ProductForm({
                       }}
                     />
                     <strong>{index === 0 ? "MAIN PHOTO" : `PHOTO ${index + 1}`}</strong>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+                      <button
+                        type="button"
+                        disabled={index === 0}
+                        onClick={() => movePhotoByStep(photoId, -1)}
+                        style={{ padding: "9px" }}
+                      >
+                        MOVE LEFT
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === photoOrder.length - 1}
+                        onClick={() => movePhotoByStep(photoId, 1)}
+                        style={{ padding: "9px" }}
+                      >
+                        MOVE RIGHT
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={() => openCropEditor({
