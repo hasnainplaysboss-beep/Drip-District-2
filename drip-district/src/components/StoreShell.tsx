@@ -181,7 +181,7 @@ export function Header() {
                   <Link className="live-search-result" href={`/product/${product.slug}`} key={product.id} onClick={() => { setSearchFocused(false); setSearchQuery(""); }}>
                     {product.image ? <img src={product.image} alt="" /> : <span className="live-search-result-image" />}
                     <span className="live-search-result-title">{product.title}</span>
-                    {product.pricePence !== null && <strong>{formatGBP(product.pricePence / 100)}</strong>}
+                    {product.pricePence !== null && <strong>{formatGBP(product.pricePence)}</strong>}
                   </Link>
                 )) : (
                   <div className="live-search-empty">No matching products</div>
