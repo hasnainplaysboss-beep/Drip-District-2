@@ -25,12 +25,14 @@ const DEFAULT_SIZE = "One size";
 
 export default function ProductBuy({
   product,
+  onColourChange,
 }: {
   product: {
     id: string;
     title: string;
     variants: Variant[];
   };
+  onColourChange?: (colour: string) => void;
 }) {
   const router = useRouter();
   const { add, items, remove, count } = useCart();
@@ -116,6 +118,7 @@ export default function ProductBuy({
       ...current,
       [dimension]: value,
     }));
+    if (dimension === "colour") onColourChange?.(value);
   };
 
   const addToBag = () => {
