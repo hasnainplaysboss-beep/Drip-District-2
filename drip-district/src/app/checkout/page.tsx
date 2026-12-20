@@ -83,7 +83,7 @@ export default function Checkout() {
   async function applyDiscount() {
     setDiscountBusy(true); setDiscountMessage("");
     try {
-      const response = await fetch("/api/discount-codes/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: discountCode, subtotalPence: subtotal }) });
+      const response = await fetch("/api/discount-codes/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: discountCode, subtotalPence: subtotal, email }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "That discount code cannot be used.");
       setDiscountPence(data.discountPence); setDiscountCode(data.code); setDiscountMessage("Discount applied.");
