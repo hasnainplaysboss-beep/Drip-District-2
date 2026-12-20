@@ -147,6 +147,8 @@ export function Header() {
                   My Orders
                 </Link>
 
+                <Link href="/track-order" onClick={() => setAccountOpen(false)} style={dropdownLink}>Track Order</Link>
+
                 <Link
                   href="/wishlist"
                   onClick={() => setAccountOpen(false)}
@@ -256,6 +258,7 @@ export function Footer() {
               <Link href="/contact">Contact us</Link>
               <Link href="/faq">FAQs</Link>
               <Link href="/delivery">Delivery</Link>
+              <Link href="/track-order">Track an order</Link>
               <Link href="/returns">Returns</Link>
             </div>
           )}

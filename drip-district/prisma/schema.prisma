@@ -124,6 +124,9 @@ model Order {
   subtotalPence                 Int
   deliveryPence                 Int
   totalPence                    Int
+  discountCode                  String?
+  discountPence                 Int                 @default(0)
+  visitorId                     String?
   stripeSessionId               String?             @unique
   stripePaymentIntentId         String?
   cancellationRefundId          String?             @unique
@@ -154,6 +157,7 @@ model OrderItem {
   orderId        String
   order          Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productTitle   String
+  variantId      String?
   variantLabel   String
   quantity       Int
   unitPricePence Int
@@ -183,6 +187,7 @@ model Review {
   rating    Int
   title     String?
   body      String   @db.Text
+  imageUrls String[] @default([])
   verified  Boolean  @default(false)
   approved  Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -197,7 +202,9 @@ model DiscountCode {
   expiresAt  DateTime?
   usageLimit Int?
   usedCount  Int       @default(0)
-  active     Boolean   @default(true)
+  active        Boolean   @default(true)
+  minSpendPence Int       @default(0)
+  createdAt     DateTime  @default(now())
 }
 
 model SiteSetting {
@@ -217,4 +224,27 @@ model WishlistItem {
 
   @@unique([userId, productId])
   @@index([userId, createdAt])
+}
+
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  type      String
+  visitorId String
+  productId String?
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([visitorId, createdAt])
+  @@index([productId, type])
+}
+
+model CartRecovery {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  token       String   @unique
+  items       Json
+  updatedAt   DateTime @updatedAt
+  recoveredAt DateTime?
+  sentAt      DateTime?
 }

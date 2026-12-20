@@ -14,7 +14,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const { productId, rating, title, body } = await req.json();
+    const { productId, rating, title, body, imageUrls } = await req.json();
+    const safeImageUrls = Array.isArray(imageUrls) ? imageUrls.filter((url: unknown): url is string => typeof url === "string" && url.startsWith("https://res.cloudinary.com/") && url.includes("/drip-district/reviews/")).slice(0, 3) : [];
 
     if (
       !productId ||
@@ -96,6 +97,7 @@ export async function POST(req: Request) {
         rating,
         title: typeof title === "string" ? title.trim() || null : null,
         body: body.trim(),
+        imageUrls: safeImageUrls,
         verified: true,
         approved: false,
       },
