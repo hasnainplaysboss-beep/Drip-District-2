@@ -65,7 +65,7 @@ export default async function AccountPage() {
     }),
 
     prisma.order.findMany({
-      where: { userId: session.id },
+      where: { OR: [{ userId: session.id }, { email: session.email }] },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
