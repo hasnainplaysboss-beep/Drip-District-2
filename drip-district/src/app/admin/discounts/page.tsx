@@ -12,7 +12,7 @@ export default async function DiscountsPage() {
   return <section className="section">
     <div className="eyebrow">DRIPPLUGZ / <Link href="/admin" style={{ color: "inherit", textDecoration: "none" }}>ADMIN</Link></div>
     <h1 className="section-heading">DISCOUNT CODES</h1>
-    <p className="muted">Create percentage discounts, set minimum spend, expiry dates and usage limits.</p>
+    <p className="muted">Create percentage or fixed discounts, set minimum spend, expiry dates, total usage limits and per-person limits.</p>
     <DiscountCodes initialCodes={codes.map((item) => ({ ...item, expiresAt: item.expiresAt?.toISOString() || null }))} />
   </section>;
 }

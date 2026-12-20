@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     });
     const subtotal = cleanItems.reduce((sum, item) => sum + item.variant.pricePence * item.quantity, 0);
     const deliveryPence = deliveryOption === "CHINA" ? 0 : deliveryOption === "NEXT_DAY" ? 499 : subtotal >= 7500 ? 0 : 399;
-    let discountRecord: { code: string; percentOff: number } | null = null;
+    let discountRecord: { code: string; percentOff: number; amountOffPence: number | null } | null = null;
     let discountPence = 0;
     const code = typeof body.discountCode === "string" ? body.discountCode.trim().toUpperCase() : "";
     if (code) {
@@ -48,8 +48,18 @@ export async function POST(req: Request) {
       if (!discount || !discount.active || (discount.expiresAt && discount.expiresAt <= new Date()) || (discount.usageLimit !== null && discount.usedCount >= discount.usageLimit) || subtotal < discount.minSpendPence) {
         return NextResponse.json({ error: "That discount code is invalid, expired or doesn't meet its minimum spend." }, { status: 400 });
       }
-      discountRecord = { code: discount.code, percentOff: discount.percentOff };
-      discountPence = Math.min(subtotal, Math.round(subtotal * discount.percentOff / 100));
+      if (discount.perCustomerLimit !== null) {
+        const customerUses = await prisma.order.count({
+          where: { email, discountCode: discount.code, status: { not: "CANCELLED" } },
+        });
+        if (customerUses >= discount.perCustomerLimit) {
+          return NextResponse.json({ error: "You have reached the maximum number of times this discount code can be used." }, { status: 400 });
+        }
+      }
+      discountRecord = { code: discount.code, percentOff: discount.percentOff, amountOffPence: discount.amountOffPence };
+      discountPence = discount.amountOffPence !== null
+        ? Math.min(subtotal, discount.amountOffPence)
+        : Math.min(subtotal, Math.round(subtotal * discount.percentOff / 100));
     }
     const total = subtotal - discountPence + deliveryPence;
     const orderNumber = await generateOrderNumber();

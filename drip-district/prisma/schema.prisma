@@ -150,6 +150,7 @@ model Order {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([paidAt])
+  @@index([discountCode, email, status])
 }
 
 model OrderItem {
@@ -201,8 +202,9 @@ model DiscountCode {
   percentOff Int       @default(0)
   amountOffPence Int?
   expiresAt  DateTime?
-  usageLimit Int?
-  usedCount  Int       @default(0)
+  usageLimit       Int?
+  perCustomerLimit Int?
+  usedCount        Int       @default(0)
   active        Boolean   @default(true)
   minSpendPence Int       @default(0)
   createdAt     DateTime  @default(now())
