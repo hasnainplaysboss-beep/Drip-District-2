@@ -170,3 +170,20 @@
   }
 }
 
+
+/* Full-width, single-row gender mega menu */
+.site-header{position:relative;z-index:60}
+.desktop-nav{display:flex;align-items:center;gap:26px}
+.desktop-nav .mega-trigger{height:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px}
+.desktop-nav .mega-trigger span{font-size:15px;transition:transform .18s ease}
+.desktop-nav .mega-trigger.active span{transform:rotate(180deg)}
+.desktop-nav .mega-trigger:hover,.desktop-nav .mega-trigger.active{opacity:.65}
+.mega-menu-panel{position:absolute;top:100%;left:0;width:100%;background:#fff;color:#111;border-top:1px solid #e8e8e8;box-shadow:0 16px 28px rgba(0,0,0,.18);z-index:1000;animation:megaMenuDrop .16s ease-out}
+.mega-menu-inner{max-width:1440px;margin:0 auto;min-height:86px;padding:20px 5%;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(24px,5vw,76px);white-space:nowrap}
+.mega-menu-title{font-size:12px;font-weight:900;letter-spacing:.16em;border-right:1px solid #ddd;padding-right:clamp(20px,3vw,44px)}
+.mega-menu-inner a{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.07em}
+.mega-menu-inner a:hover{opacity:.55}
+.mega-menu-shop-all{border-bottom:2px solid #111;padding-bottom:5px}
+@keyframes megaMenuDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:1050px){.desktop-nav{gap:14px}.mega-menu-inner{gap:24px}}
+@media(max-width:768px){.mega-menu-panel{display:none}}

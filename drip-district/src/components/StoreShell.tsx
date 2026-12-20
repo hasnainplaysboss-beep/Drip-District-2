@@ -17,6 +17,7 @@ import { useCart } from "./cart/CartProvider";
 export function Header() {
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [activeMegaMenu, setActiveMegaMenu] = useState<"men" | "women" | null>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const { count } = useCart();
 
@@ -33,6 +34,7 @@ export function Header() {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setAccountOpen(false);
+        setActiveMegaMenu(null);
       }
     }
 
@@ -64,7 +66,7 @@ export function Header() {
         <Link href="/shop">SHOP NOW ↗</Link>
       </div>
 
-      <header className="site-header">
+      <header className="site-header" onMouseLeave={() => setActiveMegaMenu(null)}>
         <Link
           className="brand-logo"
           href="/"
@@ -78,15 +80,27 @@ export function Header() {
           </span>
         </Link>
 
-        <nav className="desktop-nav">
-          <Link href="/">HOME</Link>
-          <Link href="/shop">SHOP</Link>
-          <Link href="/clothing">CLOTHING⌄</Link>
-          <Link href="/electronics">TECH⌄</Link>
-          <Link href="/accessories">ACCESSORIES⌄</Link>
-          <Link href="/about">ABOUT</Link>
-          <Link href="/contact">CONTACT</Link>
+        <nav className="desktop-nav" aria-label="Main navigation">
+          <Link href="/" onMouseEnter={() => setActiveMegaMenu(null)}>HOME</Link>
+          <Link href="/shop" onMouseEnter={() => setActiveMegaMenu(null)}>SHOP</Link>
+          <button type="button" className={activeMegaMenu === "men" ? "mega-trigger active" : "mega-trigger"} aria-expanded={activeMegaMenu === "men"} aria-controls="gender-mega-menu" onMouseEnter={() => setActiveMegaMenu("men")} onFocus={() => setActiveMegaMenu("men")} onClick={() => setActiveMegaMenu(activeMegaMenu === "men" ? null : "men")}>MEN <span>⌄</span></button>
+          <button type="button" className={activeMegaMenu === "women" ? "mega-trigger active" : "mega-trigger"} aria-expanded={activeMegaMenu === "women"} aria-controls="gender-mega-menu" onMouseEnter={() => setActiveMegaMenu("women")} onFocus={() => setActiveMegaMenu("women")} onClick={() => setActiveMegaMenu(activeMegaMenu === "women" ? null : "women")}>WOMEN <span>⌄</span></button>
+          <Link href="/electronics" onMouseEnter={() => setActiveMegaMenu(null)}>ELECTRONICS</Link>
+          <Link href="/about" onMouseEnter={() => setActiveMegaMenu(null)}>ABOUT</Link>
+          <Link href="/contact" onMouseEnter={() => setActiveMegaMenu(null)}>CONTACT</Link>
         </nav>
+
+        {activeMegaMenu && (
+          <div id="gender-mega-menu" className="mega-menu-panel">
+            <div className="mega-menu-inner">
+              <span className="mega-menu-title">{activeMegaMenu === "men" ? "MEN" : "WOMEN"}</span>
+              <Link className="mega-menu-shop-all" href="/shop" onClick={() => setActiveMegaMenu(null)}>SHOP ALL <span>↗</span></Link>
+              <Link href={activeMegaMenu === "men" ? "/clothing/mens" : "/clothing/womens"} onClick={() => setActiveMegaMenu(null)}>CLOTHING <span>↗</span></Link>
+              <Link href={activeMegaMenu === "men" ? "/footwear/mens" : "/footwear/womens"} onClick={() => setActiveMegaMenu(null)}>FOOTWEAR <span>↗</span></Link>
+              <Link href={activeMegaMenu === "men" ? "/accessories/mens" : "/accessories/womens"} onClick={() => setActiveMegaMenu(null)}>ACCESSORIES <span>↗</span></Link>
+            </div>
+          </div>
+        )}
 
         <div className="header-actions">
           <Link href="/shop" aria-label="Search">
@@ -207,6 +221,9 @@ export function Header() {
             "/accessories",
             "/accessories/mens",
             "/accessories/womens",
+            "/footwear",
+            "/footwear/mens",
+            "/footwear/womens",
             "/about",
             "/contact",
             "/account",
@@ -275,6 +292,7 @@ export function Footer() {
               <Link href="/clothing">Clothing</Link>
               <Link href="/electronics">Electronics</Link>
               <Link href="/accessories">Accessories</Link>
+              <Link href="/footwear">Footwear</Link>
               <Link href="/account">My account</Link>
               <Link href="/wishlist">Wishlist</Link>
             </div>

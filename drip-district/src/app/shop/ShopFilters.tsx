@@ -34,9 +34,13 @@ export default function ShopFilters({
         onChange={(e) => updateFilter("category", e.target.value)}
       >
         <option value="all">All categories</option>
-        <option value="Clothing">Clothing</option>
+        <option value="Mens Clothing">Mens clothing</option>
+        <option value="Womens Clothing">Womens clothing</option>
+        <option value="Mens Footwear">Mens footwear</option>
+        <option value="Womens Footwear">Womens footwear</option>
+        <option value="Mens Accessories">Mens accessories</option>
+        <option value="Womens Accessories">Womens accessories</option>
         <option value="Electronics">Electronics</option>
-        <option value="Accessories">Accessories</option>
       </select>
 
       <select
