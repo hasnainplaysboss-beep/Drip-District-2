@@ -62,6 +62,7 @@ model User {
   orders         Order[]
   reviews        Review[]
   socialAccounts SocialAccount[]
+  wishlistItems  WishlistItem[]
 }
 
 model SocialAccount {
@@ -95,6 +96,7 @@ model Product {
   updatedAt     DateTime @updatedAt
   variants      ProductVariant[]
   reviews       Review[]
+  wishlistItems WishlistItem[]
 }
 
 model ProductVariant {
@@ -202,4 +204,17 @@ model SiteSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
 }

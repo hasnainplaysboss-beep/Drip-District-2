@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ProductBuy from "./ProductBuy";
 import ProductGallery from "./ProductGallery";
+import WishlistButton from "./WishlistButton";
 
 type Variant = {
   id: string;
@@ -43,6 +44,7 @@ export default function ProductExperience({
       <div className="product-detail-info">
         <p>{description}</p>
         <p>{reviewCount} customer reviews</p>
+        <WishlistButton productId={product.id} productTitle={product.title} />
         <ProductBuy product={product} onColourChange={setSelectedColour} />
       </div>
     </section>

@@ -10,6 +10,7 @@ import {
   Menu,
   X,
   LogOut,
+  Heart,
 } from "lucide-react";
 import { useCart } from "./cart/CartProvider";
 
@@ -131,7 +132,7 @@ export function Header() {
                 }}
               >
                 <Link
-                  href="/account"
+                  href="/account#account"
                   onClick={() => setAccountOpen(false)}
                   style={dropdownLink}
                 >
@@ -144,6 +145,15 @@ export function Header() {
                   style={dropdownLink}
                 >
                   My Orders
+                </Link>
+
+                <Link
+                  href="/wishlist"
+                  onClick={() => setAccountOpen(false)}
+                  style={{ ...dropdownLink, gap: "8px" }}
+                >
+                  <Heart size={15} />
+                  My Wishlists
                 </Link>
 
                 <button
