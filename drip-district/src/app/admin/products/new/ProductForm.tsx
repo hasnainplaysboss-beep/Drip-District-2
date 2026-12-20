@@ -123,18 +123,33 @@ async function compressImage(file: File): Promise<File> {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
 
-  let quality = 0.82;
+  // Keep a clean source copy so each retry can reduce dimensions as well as quality.
+  const sourceCanvas = document.createElement("canvas");
+  sourceCanvas.width = canvas.width;
+  sourceCanvas.height = canvas.height;
+  const sourceContext = sourceCanvas.getContext("2d");
+  if (!sourceContext) throw new Error("Your browser could not prepare this image.");
+  sourceContext.drawImage(canvas, 0, 0);
+
   let blob: Blob | null = null;
-  for (let attempt = 0; attempt < 5; attempt++) {
+  const qualities = [0.82, 0.74, 0.66, 0.58, 0.50, 0.42, 0.34, 0.26, 0.20];
+  for (let attempt = 0; attempt < qualities.length; attempt++) {
+    const scale = Math.max(0.4, 1 - attempt * 0.075);
+    canvas.width = Math.max(1, Math.round(sourceCanvas.width * scale));
+    canvas.height = Math.max(1, Math.round(sourceCanvas.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Your browser could not prepare this image.");
+    context.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
+
     blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/webp", quality)
+      canvas.toBlob(resolve, "image/webp", qualities[attempt])
     );
-    if (blob && blob.size <= 4 * 1024 * 1024) break;
-    quality -= 0.12;
+    // Leave a little headroom below the server's 4MB upload limit.
+    if (blob && blob.size <= 3.5 * 1024 * 1024) break;
   }
 
-  if (!blob || blob.size > 4 * 1024 * 1024) {
-    throw new Error(`"${file.name}" could not be compressed below 4MB. Try a smaller image.`);
+  if (!blob || blob.size > 3.5 * 1024 * 1024) {
+    throw new Error(`"${file.name}" could not be compressed enough to upload. Try a smaller or lower-resolution image.`);
   }
 
   const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
