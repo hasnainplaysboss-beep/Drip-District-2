@@ -116,6 +116,26 @@ export default function ProductForm({
       : [makeVariant(1)]
   );
 
+  const [sizesInput, setSizesInput] = useState(
+    [
+      ...new Set(
+        initialProduct?.variants
+          ?.map((variant) => variant.size)
+          .filter((size): size is string => Boolean(size)) || []
+      ),
+    ].join(", ")
+  );
+
+  const [coloursInput, setColoursInput] = useState(
+    [
+      ...new Set(
+        initialProduct?.variants
+          ?.map((variant) => variant.colour)
+          .filter((colour): colour is string => Boolean(colour)) || []
+      ),
+    ].join(", ")
+  );
+
   const [featured, setFeatured] = useState(
     initialProduct?.featured || false
   );
@@ -169,7 +189,9 @@ export default function ProductForm({
                 });
               };
 
-              reader.onerror = () => reject(new Error("Could not preview image."));
+              reader.onerror = () =>
+                reject(new Error("Could not preview image."));
+
               reader.readAsDataURL(file);
             })
         )
@@ -210,17 +232,59 @@ export default function ProductForm({
     );
   }
 
-  function addVariant() {
-    setVariants((current) => [
-      ...current,
-      makeVariant(Math.max(0, ...current.map((item) => item.id)) + 1),
-    ]);
-  }
+  function generateVariants() {
+    const sizes = [
+      ...new Set(
+        sizesInput
+          .split(",")
+          .map((size) => size.trim())
+          .filter(Boolean)
+      ),
+    ];
 
-  function removeVariant(id: number) {
-    setVariants((current) =>
-      current.filter((variant) => variant.id !== id)
+    const colours = [
+      ...new Set(
+        coloursInput
+          .split(",")
+          .map((colour) => colour.trim())
+          .filter(Boolean)
+      ),
+    ];
+
+    if (!sizes.length || !colours.length) {
+      setMessage("Enter at least one size and one colour.");
+      return;
+    }
+
+    const combinations = sizes.flatMap((size) =>
+      colours.map((colour) => {
+        const existing = variants.find(
+          (variant) =>
+            variant.size.toLowerCase() === size.toLowerCase() &&
+            variant.colour.toLowerCase() === colour.toLowerCase()
+        );
+
+        return existing
+          ? {
+              ...existing,
+              size,
+              colour,
+            }
+          : {
+              ...makeVariant(0),
+              size,
+              colour,
+            };
+      })
     );
+
+    const updatedVariants = combinations.map((variant, index) => ({
+      ...variant,
+      id: index + 1,
+    }));
+
+    setVariants(updatedVariants);
+    setMessage("");
   }
 
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
@@ -238,7 +302,7 @@ export default function ProductForm({
     }
 
     if (variants.length === 0) {
-      setMessage("Please add at least one product variant.");
+      setMessage("Please generate at least one product variant.");
       return;
     }
 
@@ -482,8 +546,41 @@ export default function ProductForm({
         <h2 style={{ margin: 0 }}>PRODUCT VARIANTS</h2>
 
         <p className="muted">
-          Add each size, colour and delivery combination with its own price
-          and stock quantity.
+          Enter your sizes and colours separated by commas. Generate the
+          combinations, then set the price, stock and delivery region for
+          each one.
+        </p>
+
+        <label style={labelStyle}>
+          Sizes (separate with commas)
+          <input
+            value={sizesInput}
+            onChange={(event) => setSizesInput(event.target.value)}
+            style={fieldStyle}
+            placeholder="Small, Medium, Large, XL"
+          />
+        </label>
+
+        <label style={labelStyle}>
+          Colours (separate with commas)
+          <input
+            value={coloursInput}
+            onChange={(event) => setColoursInput(event.target.value)}
+            style={fieldStyle}
+            placeholder="Black, White, Grey"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={generateVariants}
+          style={{ padding: "15px" }}
+        >
+          GENERATE SIZE AND COLOUR COMBINATIONS
+        </button>
+
+        <p className="muted">
+          {variants.length} variant combinations
         </p>
 
         {variants.map((variant, index) => (
@@ -496,31 +593,9 @@ export default function ProductForm({
               gap: "14px",
             }}
           >
-            <strong>VARIANT {index + 1}</strong>
-
-            <label style={labelStyle}>
-              Size
-              <input
-                value={variant.size}
-                onChange={(event) =>
-                  updateVariant(variant.id, "size", event.target.value)
-                }
-                style={fieldStyle}
-                placeholder="Small, Medium, UK 9 or One Size"
-              />
-            </label>
-
-            <label style={labelStyle}>
-              Colour
-              <input
-                value={variant.colour}
-                onChange={(event) =>
-                  updateVariant(variant.id, "colour", event.target.value)
-                }
-                style={fieldStyle}
-                placeholder="Black, White, Grey"
-              />
-            </label>
+            <strong>
+              VARIANT {index + 1}: {variant.colour} / {variant.size}
+            </strong>
 
             <label style={labelStyle}>
               Delivery region
@@ -565,25 +640,8 @@ export default function ProductForm({
                 required
               />
             </label>
-
-            <button
-              type="button"
-              onClick={() => removeVariant(variant.id)}
-              disabled={variants.length === 1}
-              style={{ padding: "12px" }}
-            >
-              REMOVE VARIANT
-            </button>
           </div>
         ))}
-
-        <button
-          type="button"
-          onClick={addVariant}
-          style={{ padding: "15px" }}
-        >
-          + ADD ANOTHER VARIANT
-        </button>
       </section>
 
       <label style={{ display: "flex", gap: "12px", alignItems: "center" }}>
@@ -633,3 +691,4 @@ export default function ProductForm({
     </form>
   );
 }
+
