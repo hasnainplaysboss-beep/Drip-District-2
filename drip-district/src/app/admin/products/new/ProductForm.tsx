@@ -144,6 +144,11 @@ export default function ProductForm({
   );
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [selectedVariantIds, setSelectedVariantIds] = useState<number[]>([]);
+  const [bulkPrice, setBulkPrice] = useState("");
+  const [bulkStock, setBulkStock] = useState("");
+  const [bulkDelivery, setBulkDelivery] = useState("");
 
   const isEditing = Boolean(initialProduct);
 
@@ -284,6 +289,7 @@ export default function ProductForm({
     }));
 
     setVariants(updatedVariants);
+    setSelectedVariantIds([]);
     setMessage("");
   }
 
@@ -583,6 +589,131 @@ export default function ProductForm({
           {variants.length} variant combinations
         </p>
 
+        <button
+          type="button"
+          onClick={() => setBulkEditOpen((open) => !open)}
+          style={{ padding: "13px", fontWeight: 700 }}
+        >
+          {bulkEditOpen ? "CLOSE BULK EDIT" : "BULK EDIT"}
+        </button>
+
+        {bulkEditOpen && (
+          <div
+            style={{
+              border: "1px solid #777",
+              padding: "16px",
+              display: "grid",
+              gap: "14px",
+              background: "#f5f5f5",
+            }}
+          >
+            <strong>BULK EDIT SELECTED VARIANTS</strong>
+            <p className="muted" style={{ margin: 0 }}>
+              Select the variants to change, then fill in only the fields you
+              want to update. Leave a field blank to keep its current values.
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                setSelectedVariantIds(variants.map((variant) => variant.id))
+              }
+              style={{ padding: "12px" }}
+            >
+              SELECT ALL
+            </button>
+            <p style={{ margin: 0 }}>
+              {selectedVariantIds.length} of {variants.length} selected
+            </p>
+            <label style={labelStyle}>
+              Set price for selected (£)
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={bulkPrice}
+                onChange={(event) => setBulkPrice(event.target.value)}
+                style={fieldStyle}
+                placeholder="Leave blank to keep current prices"
+              />
+            </label>
+            <label style={labelStyle}>
+              Set stock for selected
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={bulkStock}
+                onChange={(event) => setBulkStock(event.target.value)}
+                style={fieldStyle}
+                placeholder="Leave blank to keep current stock"
+              />
+            </label>
+            <label style={labelStyle}>
+              Set delivery region for selected
+              <select
+                value={bulkDelivery}
+                onChange={(event) => setBulkDelivery(event.target.value)}
+                style={fieldStyle}
+              >
+                <option value="">Leave delivery region unchanged</option>
+                <option value="UK">UK</option>
+                <option value="CHINA">China</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              disabled={
+                selectedVariantIds.length === 0 ||
+                (!bulkPrice.trim() && !bulkStock.trim() && !bulkDelivery)
+              }
+              onClick={() => {
+                if (
+                  bulkPrice.trim() &&
+                  (!Number.isFinite(Number(bulkPrice)) ||
+                    Number(bulkPrice) <= 0)
+                ) {
+                  setMessage("Enter a valid bulk price greater than £0.");
+                  return;
+                }
+                if (
+                  bulkStock.trim() &&
+                  (!Number.isInteger(Number(bulkStock)) ||
+                    Number(bulkStock) < 0)
+                ) {
+                  setMessage("Enter a valid bulk stock number (0 or more).");
+                  return;
+                }
+                setVariants((current) =>
+                  current.map((variant) =>
+                    selectedVariantIds.includes(variant.id)
+                      ? {
+                          ...variant,
+                          ...(bulkPrice.trim() ? { price: bulkPrice } : {}),
+                          ...(bulkStock.trim() ? { stock: bulkStock } : {}),
+                          ...(bulkDelivery ? { delivery: bulkDelivery } : {}),
+                        }
+                      : variant
+                  )
+                );
+                setBulkPrice("");
+                setBulkStock("");
+                setBulkDelivery("");
+                setMessage("");
+                setBulkEditOpen(false);
+              }}
+              style={{
+                padding: "14px",
+                background: "#111",
+                color: "#fff",
+                border: 0,
+                fontWeight: 700,
+              }}
+            >
+              APPLY TO SELECTED VARIANTS
+            </button>
+          </div>
+        )}
+
         {variants.map((variant, index) => (
           <div
             key={variant.id}
@@ -593,9 +724,24 @@ export default function ProductForm({
               gap: "14px",
             }}
           >
-            <strong>
-              VARIANT {index + 1}: {variant.colour} / {variant.size}
-            </strong>
+            <label
+              style={{ display: "flex", gap: "10px", alignItems: "center" }}
+            >
+              <input
+                type="checkbox"
+                checked={selectedVariantIds.includes(variant.id)}
+                onChange={(event) =>
+                  setSelectedVariantIds((current) =>
+                    event.target.checked
+                      ? [...current, variant.id]
+                      : current.filter((id) => id !== variant.id)
+                  )
+                }
+              />
+              <strong>
+                VARIANT {index + 1}: {variant.colour} / {variant.size}
+              </strong>
+            </label>
 
             <label style={labelStyle}>
               Delivery region
