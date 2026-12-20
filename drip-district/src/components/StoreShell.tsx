@@ -22,6 +22,7 @@ export function Header() {
   const [activeMegaMenu, setActiveMegaMenu] = useState<"men" | "women" | null>(null);
   const [searchSuggestions, setSearchSuggestions] = useState<string[]>(["Search products"]);
   const [searchSuggestionIndex, setSearchSuggestionIndex] = useState(0);
+  const [typedSearchSuggestion, setTypedSearchSuggestion] = useState("");
   const accountRef = useRef<HTMLDivElement>(null);
   const { count, items, remove } = useCart();
   const cartTotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
@@ -41,11 +42,30 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setSearchSuggestionIndex((current) => (current + 1) % searchSuggestions.length);
-    }, 2600);
-    return () => window.clearInterval(interval);
-  }, [searchSuggestions.length]);
+    const phrase = searchSuggestions[searchSuggestionIndex] ?? "products";
+    const typingDuration = 2600;
+    const characterDelay = Math.max(25, typingDuration / Math.max(phrase.length, 1));
+    let character = 0;
+    let timeout: number;
+
+    setTypedSearchSuggestion("");
+
+    function typeNextCharacter() {
+      character += 1;
+      setTypedSearchSuggestion(phrase.slice(0, character));
+
+      if (character < phrase.length) {
+        timeout = window.setTimeout(typeNextCharacter, characterDelay);
+      } else {
+        timeout = window.setTimeout(() => {
+          setSearchSuggestionIndex((current) => (current + 1) % searchSuggestions.length);
+        }, 650);
+      }
+    }
+
+    timeout = window.setTimeout(typeNextCharacter, characterDelay);
+    return () => window.clearTimeout(timeout);
+  }, [searchSuggestions, searchSuggestionIndex]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -116,7 +136,7 @@ export function Header() {
 
           <form className="header-search" action="/shop" method="get" role="search">
             <Search aria-hidden="true" />
-            <input type="search" name="q" placeholder={searchSuggestions[searchSuggestionIndex] ? `Search ${searchSuggestions[searchSuggestionIndex]}` : "Search products"} aria-label="Search products" />
+            <input type="search" name="q" placeholder={`Search ${typedSearchSuggestion}`} aria-label="Search products" />
             <button type="submit">SEARCH</button>
           </form>
           <div className="header-actions">
