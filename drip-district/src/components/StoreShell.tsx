@@ -67,20 +67,21 @@ export function Header() {
       </div>
 
       <header className="site-header" onMouseLeave={() => setActiveMegaMenu(null)}>
-        <Link
-          className="brand-logo"
-          href="/"
-          aria-label="Drip Plugz home"
-        >
-          <span className="crown">♛</span>
-          <span>
-            DRIP
-            <br />
-            PLUGZ
-          </span>
-        </Link>
+        <div className="header-top-row">
+          <Link
+            className="brand-logo"
+            href="/"
+            aria-label="Drip Plugz home"
+          >
+            <span className="crown">♛</span>
+            <span>
+              DRIP
+              <br />
+              PLUGZ
+            </span>
+          </Link>
 
-        <nav className="desktop-nav" aria-label="Main navigation">
+          <nav className="desktop-nav" aria-label="Main navigation">
           <Link href="/" onMouseEnter={() => setActiveMegaMenu(null)}>HOME</Link>
           <Link href="/shop" onMouseEnter={() => setActiveMegaMenu(null)}>SHOP</Link>
           <button type="button" className={activeMegaMenu === "men" ? "mega-trigger active" : "mega-trigger"} aria-expanded={activeMegaMenu === "men"} aria-controls="gender-mega-menu" onMouseEnter={() => setActiveMegaMenu("men")} onFocus={() => setActiveMegaMenu("men")} onClick={() => setActiveMegaMenu(activeMegaMenu === "men" ? null : "men")}>MEN <span>⌄</span></button>
@@ -88,7 +89,11 @@ export function Header() {
           <Link href="/electronics" onMouseEnter={() => setActiveMegaMenu(null)}>ELECTRONICS</Link>
           <Link href="/about" onMouseEnter={() => setActiveMegaMenu(null)}>ABOUT</Link>
           <Link href="/contact" onMouseEnter={() => setActiveMegaMenu(null)}>CONTACT</Link>
-        </nav>
+          </nav>
+          <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle menu">
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
 
         {activeMegaMenu && (
           <div id="gender-mega-menu" className="mega-menu-panel">
@@ -102,11 +107,13 @@ export function Header() {
           </div>
         )}
 
-        <div className="header-actions">
-          <Link href="/shop" aria-label="Search">
-            <Search />
-          </Link>
-
+        <div className="header-bottom-row">
+          <form className="header-search" action="/shop" method="get" role="search">
+            <Search aria-hidden="true" />
+            <input type="search" name="q" placeholder="Search products, brands and more" aria-label="Search products" />
+            <button type="submit">SEARCH</button>
+          </form>
+          <div className="header-actions">
           <div
             ref={accountRef}
             style={{ position: "relative", display: "flex" }}
@@ -163,15 +170,6 @@ export function Header() {
 
                 <Link href="/track-order" onClick={() => setAccountOpen(false)} style={dropdownLink}>Track Order</Link>
 
-                <Link
-                  href="/wishlist"
-                  onClick={() => setAccountOpen(false)}
-                  style={{ ...dropdownLink, gap: "8px" }}
-                >
-                  <Heart size={15} />
-                  My Wishlists
-                </Link>
-
                 <button
                   type="button"
                   onClick={signOut}
@@ -194,18 +192,14 @@ export function Header() {
             )}
           </div>
 
+          <Link href="/wishlist" aria-label="Wishlist" className="header-icon-link">
+            <Heart />
+          </Link>
           <Link href="/cart" aria-label="Basket" className="bag">
             <ShoppingBag />
             <small>{count}</small>
           </Link>
-
-          <button
-            className="mobile-menu"
-            onClick={() => setOpen(!open)}
-            aria-label="Toggle menu"
-          >
-            {open ? <X /> : <Menu />}
-          </button>
+          </div>
         </div>
       </header>
 

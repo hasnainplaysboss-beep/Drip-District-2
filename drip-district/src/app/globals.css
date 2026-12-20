@@ -187,3 +187,32 @@
 @keyframes megaMenuDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:1050px){.desktop-nav{gap:14px}.mega-menu-inner{gap:24px}}
 @media(max-width:768px){.mega-menu-panel{display:none}}
+
+/* Two-tier store header: brand/navigation above a full-width search row */
+.site-header{height:auto;min-height:0;padding:0 3.2%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.header-top-row{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:28px;width:100%}
+.header-top-row .brand-logo{flex:0 0 auto}
+.header-top-row .desktop-nav{flex:1;justify-content:center}
+.header-bottom-row{width:100%;min-height:66px;border-top:1px solid #242424;display:flex;align-items:center;gap:24px;padding:10px 0 13px}
+.header-search{height:44px;flex:1;display:flex;align-items:center;gap:12px;background:#fff;color:#111;border:1px solid #ddd;border-radius:3px;padding:0 13px;min-width:100px}
+.header-search>svg{width:19px;height:19px;flex:0 0 auto;color:#555}
+.header-search input{width:100%;min-width:0;height:100%;border:0;outline:0;background:transparent;color:#111;font:inherit;font-size:14px}
+.header-search input::placeholder{color:#777}
+.header-search button{height:30px;padding:0 15px;border:0;border-left:1px solid #ddd;background:transparent;color:#111;font-size:10px;font-weight:800;letter-spacing:.1em;cursor:pointer}
+.header-bottom-row .header-actions{display:flex;align-items:center;gap:23px;flex:0 0 auto}
+.header-bottom-row .header-actions>div{display:flex;align-items:center}
+.header-icon-link{display:flex;align-items:center;justify-content:center}
+.header-bottom-row .header-actions svg{width:23px;height:23px}
+.header-bottom-row .mobile-menu{display:none}
+@media(max-width:768px){
+ .site-header{padding:0 4%}
+ .header-top-row{min-height:65px}
+ .header-top-row .desktop-nav{display:none}
+ .header-top-row .mobile-menu{display:flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;padding:5px}
+ .header-bottom-row{gap:12px;min-height:60px}
+ .header-search{height:40px;padding:0 9px;gap:7px}
+ .header-search input{font-size:12px}
+ .header-search button{display:none}
+ .header-bottom-row .header-actions{gap:13px}
+ .header-bottom-row .header-actions svg{width:21px;height:21px}
+}

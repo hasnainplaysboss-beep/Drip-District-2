@@ -20,6 +20,7 @@ type ShopProps = {
   searchParams: Promise<{
     category?: string;
     sort?: string;
+    q?: string;
   }>;
 };
 
@@ -28,6 +29,7 @@ export default async function Shop({ searchParams }: ShopProps) {
 
   const category = params.category || "all";
   const sort = params.sort || "newest";
+  const searchQuery = params.q?.trim() || "";
 
   let products: ShopProduct[] = [];
 
@@ -41,6 +43,14 @@ export default async function Shop({ searchParams }: ShopProps) {
                 equals: category,
                 mode: "insensitive",
               },
+            }
+          : {}),
+        ...(searchQuery
+          ? {
+              OR: [
+                { title: { contains: searchQuery, mode: "insensitive" as const } },
+                { category: { contains: searchQuery, mode: "insensitive" as const } },
+              ],
             }
           : {}),
       },
@@ -79,7 +89,7 @@ export default async function Shop({ searchParams }: ShopProps) {
     <>
       <div className="page-intro">
         <div className="eyebrow">DRIP PLUGZ</div>
-        <h1>SHOP ALL</h1>
+        <h1>{searchQuery ? `SEARCH RESULTS FOR “${searchQuery}”` : "SHOP ALL"}</h1>
         <p>Discover the latest clothing, electronics and accessories.</p>
       </div>
 
