@@ -36,6 +36,29 @@ export default function OrderCustomerActions({
     status === "DELIVERED" &&
     !returnRequest;
 
+  async function proceedToPay() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/account/orders/pay", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setMessage(result.error || "Unable to reopen payment.");
+        router.refresh();
+        return;
+      }
+      if (result.url) window.location.href = result.url;
+      else setMessage("A payment link was not returned. Please restart checkout.");
+    } catch {
+      setMessage("Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function cancelOrder() {
     const confirmed = window.confirm(
       "Cancel this order? This will request a full refund of your original payment."
@@ -134,11 +157,13 @@ export default function OrderCustomerActions({
         </button>
       )}
 
-      {status === "PENDING" && withinOneHour && (
-        <p className="muted">
-          Your payment is not confirmed yet. Cancellation and refund
-          options will be available once payment is confirmed.
-        </p>
+      {status === "PENDING" && (
+        <div style={{ display: "grid", gap: 8 }}>
+          <p className="muted">Your order is saved but payment has not been completed.</p>
+          <button type="button" onClick={proceedToPay} disabled={busy} style={{ padding: 13, fontWeight: 700 }}>
+            {busy ? "OPENING SECURE CHECKOUT..." : "PROCEED TO PAY"}
+          </button>
+        </div>
       )}
 
       {canRequestReturn && (
