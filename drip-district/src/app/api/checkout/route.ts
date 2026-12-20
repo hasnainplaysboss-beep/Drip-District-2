@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getCustomerSession } from "@/lib/customer-auth";
 
@@ -24,6 +24,9 @@ export async function POST(req: Request) {
     const items = body.items;
     const deliveryOption = body.deliveryOption;
     const visitorId = typeof body.visitorId === "string" && body.visitorId.length <= 100 ? body.visitorId : null;
+    const cookieHeader = req.headers.get("cookie") || "";
+    const cookieMatch = cookieHeader.match(/(?:^|;\s*)dd_discount_device=([a-zA-Z0-9-]{20,100})(?:;|$)/);
+    const deviceId = cookieMatch?.[1] || randomUUID();
     if (!email.includes("@") || !Array.isArray(items) || !items.length || items.length > 40) return NextResponse.json({ error: "Enter a valid email and add items to your basket." }, { status: 400 });
     if (!["STANDARD", "NEXT_DAY", "CHINA"].includes(deliveryOption)) return NextResponse.json({ error: "Please select a delivery option." }, { status: 400 });
     const ids = items.map((item: { variantId: string }) => String(item.variantId));
@@ -40,7 +43,7 @@ export async function POST(req: Request) {
     });
     const subtotal = cleanItems.reduce((sum, item) => sum + item.variant.pricePence * item.quantity, 0);
     const deliveryPence = deliveryOption === "CHINA" ? 0 : deliveryOption === "NEXT_DAY" ? 499 : subtotal >= 7500 ? 0 : 399;
-    let discountRecord: { code: string; percentOff: number } | null = null;
+    let discountRecord: { code: string; percentOff: number; amountOffPence: number | null } | null = null;
     let discountPence = 0;
     const code = typeof body.discountCode === "string" ? body.discountCode.trim().toUpperCase() : "";
     if (code) {
@@ -48,8 +51,24 @@ export async function POST(req: Request) {
       if (!discount || !discount.active || (discount.expiresAt && discount.expiresAt <= new Date()) || (discount.usageLimit !== null && discount.usedCount >= discount.usageLimit) || subtotal < discount.minSpendPence) {
         return NextResponse.json({ error: "That discount code is invalid, expired or doesn't meet its minimum spend." }, { status: 400 });
       }
-      discountRecord = { code: discount.code, percentOff: discount.percentOff };
-      discountPence = Math.min(subtotal, Math.round(subtotal * discount.percentOff / 100));
+      if (discount.perCustomerLimit !== null) {
+        if (!deviceId) return NextResponse.json({ error: "We could not verify this device. Refresh checkout and try again." }, { status: 400 });
+        const identifiers = [
+          { discountDeviceId: deviceId },
+          { email },
+          ...(customer?.id ? [{ userId: customer.id }] : []),
+        ];
+        const priorUses = await prisma.order.count({
+          where: { discountCode: discount.code, status: { not: "CANCELLED" }, OR: identifiers },
+        });
+        if (priorUses >= discount.perCustomerLimit) {
+          return NextResponse.json({ error: "You have reached the maximum number of times this discount code can be used." }, { status: 400 });
+        }
+      }
+      discountRecord = { code: discount.code, percentOff: discount.percentOff, amountOffPence: discount.amountOffPence };
+      discountPence = discount.amountOffPence !== null
+        ? Math.min(subtotal, discount.amountOffPence)
+        : Math.min(subtotal, Math.round(subtotal * discount.percentOff / 100));
     }
     const total = subtotal - discountPence + deliveryPence;
     const orderNumber = await generateOrderNumber();
@@ -75,7 +94,7 @@ export async function POST(req: Request) {
     await prisma.order.create({
       data: {
         orderNumber, userId: customer?.id || null, email, stripeSessionId: session.id,
-        subtotalPence: subtotal, deliveryPence, totalPence: total, discountCode: discountRecord?.code || null, discountPence, visitorId,
+        subtotalPence: subtotal, deliveryPence, totalPence: total, discountCode: discountRecord?.code || null, discountPence, visitorId, discountDeviceId: deviceId,
         items: { create: cleanItems.map((item) => ({
           variantId: item.variant.id, productTitle: item.variant.product.title,
           variantLabel: item.variant.deliveryRegion + (item.variant.size ? " / " + item.variant.size : "") + (item.variant.colour ? " / " + item.variant.colour : ""),
@@ -83,7 +102,9 @@ export async function POST(req: Request) {
         })) },
       },
     });
-    return NextResponse.json({ url: session.url });
+    const response = NextResponse.json({ url: session.url });
+    if (!cookieMatch) response.cookies.set("dd_discount_device", deviceId, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 400 });
+    return response;
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to create checkout session." }, { status: 400 });
   }
