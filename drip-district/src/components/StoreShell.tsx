@@ -23,6 +23,9 @@ export function Header() {
   const [searchSuggestions, setSearchSuggestions] = useState<string[]>(["Search products"]);
   const [searchSuggestionIndex, setSearchSuggestionIndex] = useState(0);
   const [typedSearchSuggestion, setTypedSearchSuggestion] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [liveSearchResults, setLiveSearchResults] = useState<Array<{ id: string; title: string; slug: string; image: string | null; pricePence: number | null }>>([]);
+  const [searchFocused, setSearchFocused] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const { count, items, remove } = useCart();
   const cartTotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
@@ -66,6 +69,29 @@ export function Header() {
     timeout = window.setTimeout(typeNextCharacter, characterDelay);
     return () => window.clearTimeout(timeout);
   }, [searchSuggestions, searchSuggestionIndex]);
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (!query) {
+      setLiveSearchResults([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      fetch(`/api/search-suggestions?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+        .then((response) => response.ok ? response.json() : [])
+        .then((results: unknown) => {
+          if (Array.isArray(results)) setLiveSearchResults(results);
+        })
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.name !== "AbortError") setLiveSearchResults([]);
+        });
+    }, 120);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [searchQuery]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -134,10 +160,35 @@ export function Header() {
           <Link href="/electronics" onMouseEnter={() => setActiveMegaMenu(null)}>ELECTRONICS</Link>
           </nav>
 
-          <form className="header-search" action="/shop" method="get" role="search">
+          <form className="header-search" action="/shop" method="get" role="search" autoComplete="off">
             <Search aria-hidden="true" />
-            <input type="search" name="q" placeholder={`Search ${typedSearchSuggestion}`} aria-label="Search products" />
+            <input
+              type="search"
+              name="q"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => window.setTimeout(() => setSearchFocused(false), 140)}
+              placeholder={`Search ${typedSearchSuggestion}`}
+              aria-label="Search products"
+              aria-expanded={searchFocused && searchQuery.trim().length > 0}
+              aria-controls="live-search-results"
+            />
             <button type="submit">SEARCH</button>
+            {searchFocused && searchQuery.trim() && (
+              <div className="live-search-results" id="live-search-results">
+                {liveSearchResults.length ? liveSearchResults.map((product) => (
+                  <Link className="live-search-result" href={`/product/${product.slug}`} key={product.id} onClick={() => { setSearchFocused(false); setSearchQuery(""); }}>
+                    {product.image ? <img src={product.image} alt="" /> : <span className="live-search-result-image" />}
+                    <span className="live-search-result-title">{product.title}</span>
+                    {product.pricePence !== null && <strong>{formatGBP(product.pricePence / 100)}</strong>}
+                  </Link>
+                )) : (
+                  <div className="live-search-empty">No matching products</div>
+                )}
+                <button className="live-search-view-all" type="submit">VIEW ALL RESULTS</button>
+              </div>
+            )}
           </form>
           <div className="header-actions">
           <div
