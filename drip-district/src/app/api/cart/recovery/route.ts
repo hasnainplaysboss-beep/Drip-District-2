@@ -6,6 +6,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (body.consented !== true) return NextResponse.json({ error: "Basket reminder consent is required." }, { status: 403 });
     const items = Array.isArray(body.items) ? body.items : [];
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !items.length || items.length > 40) return NextResponse.json({ error: "Valid email and basket items are required." }, { status: 400 });
     const cleanItems = items.map((item: { variantId?: unknown; quantity?: unknown }) => ({ variantId: String(item.variantId || ""), quantity: Number(item.quantity) }));

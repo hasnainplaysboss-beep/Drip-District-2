@@ -1,15 +1,22 @@
 import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 import { getCustomerSession } from "@/lib/customer-auth";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
 
 export async function POST(request: Request) {
   try {
-    if (!(await getCustomerSession())) return NextResponse.json({ error: "Sign in before uploading review photos." }, { status: 401 });
+    const customer = await getCustomerSession();
+    if (!customer) return NextResponse.json({ error: "Sign in before uploading review photos." }, { status: 401 });
     const form = await request.formData();
     const image = form.get("image");
+    const productId = String(form.get("productId") || "");
+    const product = await prisma.product.findUnique({ where: { id: productId }, select: { title: true } });
+    if (!product) return NextResponse.json({ error: "Product not found." }, { status: 404 });
+    const deliveredOrder = await prisma.order.findFirst({ where: { userId: customer.id, status: "DELIVERED", items: { some: { productTitle: product.title } } }, select: { id: true } });
+    if (!deliveredOrder) return NextResponse.json({ error: "Only customers who have received this product can upload review photos." }, { status: 403 });
     if (!(image instanceof File) || !image.type.startsWith("image/") || image.size === 0 || image.size > 4 * 1024 * 1024) return NextResponse.json({ error: "Choose an image smaller than 4MB." }, { status: 400 });
     if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) return NextResponse.json({ error: "Photo uploads are not configured yet." }, { status: 503 });
     const buffer = Buffer.from(await image.arrayBuffer());

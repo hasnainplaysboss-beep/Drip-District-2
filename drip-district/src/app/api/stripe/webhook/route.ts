@@ -55,7 +55,8 @@ export async function POST(req: Request) {
         });
         if (changed) {
           const setting = await prisma.siteSetting.findUnique({ where: { key: "lowStockThreshold" } });
-          const threshold = Math.max(0, Number.parseInt(setting?.value || "5", 10) || 5);
+          const parsedThreshold = Number.parseInt(setting?.value ?? "5", 10);
+          const threshold = Number.isFinite(parsedThreshold) ? Math.max(0, parsedThreshold) : 5;
           const lowItems: string[] = [];
           for (const item of order.items) {
             if (!item.variantId) continue;

@@ -10,6 +10,7 @@ type DeliveryOption = "STANDARD" | "NEXT_DAY";
 export default function Checkout() {
   const { items, replace } = useCart();
   const [email, setEmail] = useState("");
+  const [recoveryOptIn, setRecoveryOptIn] = useState(false);
   const [deliveryOption, setDeliveryOption] = useState<DeliveryOption>("STANDARD");
   const [region, setRegion] = useState<Region>(null);
   const [loadingRegion, setLoadingRegion] = useState(true);
@@ -62,12 +63,12 @@ export default function Checkout() {
   }, [idsKey]);
 
   useEffect(() => {
-    if (!email.includes("@") || !items.length) return;
+    if (!recoveryOptIn || !email.includes("@") || !items.length) return;
     const timeout = window.setTimeout(() => {
-      fetch("/api/cart/recovery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, items: items.map((item) => ({ variantId: item.id, quantity: item.quantity })) }) }).catch(() => {});
+      fetch("/api/cart/recovery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, consented: true, items: items.map((item) => ({ variantId: item.id, quantity: item.quantity })) }) }).catch(() => {});
     }, 1200);
     return () => window.clearTimeout(timeout);
-  }, [email, items]);
+  }, [email, items, recoveryOptIn]);
 
   useEffect(() => {
     if (visitorId) fetch("/api/analytics/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "CHECKOUT_STARTED", visitorId }) }).catch(() => {});
@@ -108,6 +109,7 @@ export default function Checkout() {
     <div className="simple-card" style={{ maxWidth: 700, margin: "0 auto" }}>
       <label htmlFor="checkout-email">Email address</label>
       <input id="checkout-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required style={{ width: "100%", margin: "12px 0 24px", padding: 12 }} />
+      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", margin: "0 0 22px", fontSize: 13 }}><input type="checkbox" checked={recoveryOptIn} onChange={(event) => setRecoveryOptIn(event.target.checked)} /><span>Email me one reminder if I leave items in my basket without completing checkout.</span></label>
       <h2>Discount code</h2>
       <div style={{ display: "flex", gap: 8, margin: "12px 0 20px" }}>
         <input value={discountCode} onChange={(event) => { setDiscountCode(event.target.value.toUpperCase()); setDiscountPence(0); setDiscountMessage(""); }} placeholder="Enter code" maxLength={40} style={{ flex: 1, minWidth: 0, padding: 12 }} />

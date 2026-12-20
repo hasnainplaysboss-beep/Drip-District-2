@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const percentOff = Number(body.percentOff);
     const usageLimit = body.usageLimit === "" || body.usageLimit == null ? null : Number(body.usageLimit);
     const minSpendPence = Math.round(Number(body.minSpend || 0) * 100);
-    const expiresAt = body.expiresAt ? new Date(body.expiresAt) : null;
+    const expiresAt = body.expiresAt ? new Date(String(body.expiresAt) + "T23:59:59.999Z") : null;
     if (!/^[A-Z0-9_-]{3,40}$/.test(code) || !Number.isInteger(percentOff) || percentOff < 1 || percentOff > 90 ||
         (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1)) ||
         !Number.isFinite(minSpendPence) || minSpendPence < 0 || (expiresAt && Number.isNaN(expiresAt.getTime()))) return NextResponse.json({ error: "Check the code, discount percentage, expiry, usage limit and minimum spend." }, { status: 400 });

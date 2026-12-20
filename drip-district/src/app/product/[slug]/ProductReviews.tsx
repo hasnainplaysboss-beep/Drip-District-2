@@ -28,7 +28,7 @@ export default function ProductReviews({
     try {
       const imageUrls: string[] = [];
       for (const photo of photos) {
-        const form = new FormData(); form.append("image", photo);
+        const form = new FormData(); form.append("image", photo); form.append("productId", productId);
         const upload = await fetch("/api/reviews/upload-image", { method: "POST", body: form });
         const uploaded = await upload.json();
         if (!upload.ok) throw new Error(uploaded.error || "Could not upload review photo.");

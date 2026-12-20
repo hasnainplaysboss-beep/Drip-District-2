@@ -26,7 +26,8 @@ export default async function AnalyticsPage() {
   }
   const rankedProducts = [...topProducts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const rankedSizes = [...sizes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
-  const conversion = visitors ? orders.length / visitors * 100 : 0;
+  const purchases = count("PURCHASE");
+  const conversion = visitors ? purchases / visitors * 100 : 0;
   return <section className="section">
     <div className="eyebrow">DRIPPLUGZ / <Link href="/admin" style={{ color: "inherit", textDecoration: "none" }}>ADMIN</Link></div>
     <h1 className="section-heading">STORE ANALYTICS.</h1><p className="muted">Last 30 days · first-party store events and paid orders.</p>

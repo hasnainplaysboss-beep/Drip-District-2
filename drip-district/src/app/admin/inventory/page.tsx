@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export default async function InventoryPage() {
   if (!(await isAdmin())) redirect("/admin/login");
   const setting = await prisma.siteSetting.findUnique({ where: { key: "lowStockThreshold" } });
-  const threshold = Math.max(0, Number.parseInt(setting?.value || "5", 10) || 5);
+  const parsedThreshold = Number.parseInt(setting?.value ?? "5", 10);
+  const threshold = Number.isFinite(parsedThreshold) ? Math.max(0, parsedThreshold) : 5;
   const variants = await prisma.productVariant.findMany({
     where: { active: true, stock: { lte: threshold } },
     include: { product: { select: { title: true } } },
