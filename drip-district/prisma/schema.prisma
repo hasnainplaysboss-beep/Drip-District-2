@@ -1,7 +1,5 @@
 
 
-
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -131,6 +129,7 @@ model Order {
   trackingNumber                String?
   trackingCarrier               String?
   createdAt                     DateTime            @default(now())
+  paidAt                        DateTime?
   items                         OrderItem[]
   returnRequest                 ReturnRequest?
   shippingName                  String?
@@ -144,6 +143,7 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([paidAt])
 }
 
 model OrderItem {

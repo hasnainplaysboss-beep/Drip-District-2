@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
@@ -48,6 +47,7 @@ export async function POST(req: Request) {
         },
         data: {
           status: "PAID",
+          paidAt: new Date(event.created * 1000),
           stripePaymentIntentId:
             typeof session.payment_intent === "string"
               ? session.payment_intent
