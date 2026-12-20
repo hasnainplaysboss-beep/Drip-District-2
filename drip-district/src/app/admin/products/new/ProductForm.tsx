@@ -284,15 +284,12 @@ export default function ProductForm({
         const file = await compressImage(originalFile);
         return new Promise<SelectedImage>((resolve, reject) => {
           const reader = new FileReader();
-          reader.onload = () => resolve({ file, preview: String(reader.result) });
+          reader.onload = () => resolve({ id: crypto.randomUUID(), file, preview: String(reader.result) });
           reader.onerror = () => reject(new Error("Could not preview image."));
           reader.readAsDataURL(file);
         });
       }));
-      const imagesWithIds = newImages.map((image) => ({
-        ...image,
-        id: crypto.randomUUID(),
-      }));
+      const imagesWithIds = newImages;
       setSelectedImages((current) => [...current, ...imagesWithIds]);
       setPhotoOrder((current) => [
         ...current,
