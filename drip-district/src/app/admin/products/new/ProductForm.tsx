@@ -257,7 +257,9 @@ export default function ProductForm({
     initialProduct ? initialProduct.active : true
   );
   const [saving, setSaving] = useState(false);
+  const [savingPhotoLinks, setSavingPhotoLinks] = useState(false);
   const [message, setMessage] = useState("");
+  const [photoLinksMessage, setPhotoLinksMessage] = useState("");
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [selectedVariantIds, setSelectedVariantIds] = useState<number[]>([]);
   const [bulkPrice, setBulkPrice] = useState("");
@@ -511,6 +513,44 @@ export default function ProductForm({
     setMessage("");
   }
 
+  async function savePhotoColourLinks() {
+    if (!initialProduct?.id) return;
+
+    const originalPhotoOrder = initialProduct.images.map((url) => `existing:${url}`);
+    const photoListUnchanged =
+      selectedImages.length === 0 &&
+      existingImages.length === initialProduct.images.length &&
+      photoOrder.length === originalPhotoOrder.length &&
+      photoOrder.every((photoId, index) => photoId === originalPhotoOrder[index]);
+
+    if (!photoListUnchanged) {
+      setPhotoLinksMessage("Save photo colour links separately before adding, removing, cropping or rearranging photos. This action only updates the links.");
+      return;
+    }
+
+    setSavingPhotoLinks(true);
+    setPhotoLinksMessage("");
+
+    try {
+      const imageColours = initialProduct.images.map(
+        (url) => imageColourByPhotoId[`existing:${url}`] || ""
+      );
+      const response = await fetch(`/api/admin/products/${initialProduct.id}/image-colours`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageColours }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not save photo colour links.");
+      setPhotoLinksMessage("Photo colour links saved. Your existing product variations were not changed.");
+      router.refresh();
+    } catch (error) {
+      setPhotoLinksMessage(error instanceof Error ? error.message : "Could not save photo colour links.");
+    } finally {
+      setSavingPhotoLinks(false);
+    }
+  }
+
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
@@ -759,8 +799,22 @@ export default function ProductForm({
           <>
             <strong>PRODUCT PHOTO ORDER</strong>
             <p className="muted" style={{ margin: 0 }}>
-              Drag photos to rearrange them. The first photo is the main product image. Use CROP to frame each photo, and assign a colour to make the shop jump to that photo when a customer selects that colour.
+              Drag photos to rearrange them. The first photo is the main product image. Use CROP to frame each photo, and assign an existing colour to link that photo to the colour option.
             </p>
+            {isEditing && (
+              <div style={{ display: "grid", gap: "8px", padding: "12px", border: "1px solid #aaa" }}>
+                <button
+                  type="button"
+                  onClick={savePhotoColourLinks}
+                  disabled={savingPhotoLinks || selectedImages.length > 0 || photoOrder.length !== (initialProduct?.images.length || 0) || photoOrder.some((photoId, index) => photoId !== `existing:${initialProduct?.images[index]}`)}
+                  style={{ padding: "12px", fontWeight: 700 }}
+                >
+                  {savingPhotoLinks ? "SAVING PHOTO LINKS..." : "SAVE PHOTO COLOUR LINKS ONLY"}
+                </button>
+                <span className="muted">This saves only the photo-to-colour links. It does not create, edit or regenerate any product variations. To use this separate save, leave the photo order and photo files unchanged.</span>
+                {photoLinksMessage && <p role="status" style={{ margin: 0, fontWeight: 600 }}>{photoLinksMessage}</p>}
+              </div>
+            )}
             <div
               style={{
                 display: "grid",
@@ -815,7 +869,7 @@ export default function ProductForm({
                         style={{ ...fieldStyle, padding: "10px", fontSize: "14px" }}
                       >
                         <option value="">No colour (general photo)</option>
-                        {[...new Set(coloursInput.split(",").map((colour) => colour.trim()).filter(Boolean))].map((colour) => (
+                        {[...new Set((isEditing ? initialProduct?.variants.map((variant) => variant.colour).filter((colour): colour is string => Boolean(colour)) || [] : coloursInput.split(",").map((colour) => colour.trim()).filter(Boolean))].map((colour) => (
                           <option key={colour} value={colour}>{colour}</option>
                         ))}
                       </select>
