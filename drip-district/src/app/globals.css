@@ -216,3 +216,41 @@
  .header-bottom-row .header-actions{gap:13px}
  .header-bottom-row .header-actions svg{width:21px;height:21px}
 }
+
+
+/* Single-row JD Sports-inspired header */
+.site-header{height:auto;min-height:82px;padding:0 3.2%;display:block;position:relative;z-index:60}
+.header-top-row{min-height:82px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:clamp(14px,2vw,30px)}
+.header-top-row .brand-logo{flex:0 0 auto}
+.header-top-row .desktop-nav{display:flex;align-items:center;justify-content:flex-start;gap:clamp(14px,2vw,28px);flex:0 0 auto}
+.header-top-row .header-search{flex:1 1 260px;width:auto;max-width:300px;min-width:150px;height:42px;margin-left:auto}
+.header-top-row .header-actions{display:flex;align-items:center;gap:clamp(12px,1.8vw,23px);flex:0 0 auto}
+.header-top-row .header-actions>div{display:flex;align-items:center}
+.header-top-row .header-actions svg{width:23px;height:23px}
+.header-bottom-row{display:none!important}
+.header-top-row .mobile-menu{display:none}
+@media(max-width:1050px){
+ .site-header{padding:0 2%}
+ .header-top-row{gap:12px}
+ .header-top-row .desktop-nav{gap:12px}
+ .header-top-row .desktop-nav a,.header-top-row .desktop-nav .mega-trigger{font-size:10px}
+ .header-top-row .header-search{max-width:230px;min-width:125px}
+ .header-top-row .header-actions{gap:10px}
+}
+@media(max-width:768px){
+ .site-header{padding:0 4%}
+ .header-top-row{min-height:68px;gap:10px}
+ .header-top-row .desktop-nav{display:none}
+ .header-top-row .mobile-menu{display:flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;padding:5px;flex:0 0 auto}
+ .header-top-row .header-search{height:38px;min-width:70px;max-width:none;flex:1 1 auto;margin-left:0;padding:0 9px;gap:7px}
+ .header-top-row .header-search input{font-size:12px}
+ .header-top-row .header-search button{display:none}
+ .header-top-row .header-actions{gap:9px}
+ .header-top-row .header-actions svg{width:20px;height:20px}
+}
+@media(max-width:390px){
+ .header-top-row .brand-logo{font-size:18px;letter-spacing:-1px}
+ .header-top-row .header-actions{gap:6px}
+ .header-top-row .header-actions svg{width:18px;height:18px}
+ .header-top-row .header-search input{width:45px}
+}

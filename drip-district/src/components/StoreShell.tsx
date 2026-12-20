@@ -86,27 +86,10 @@ export function Header() {
           <button type="button" className={activeMegaMenu === "women" ? "mega-trigger active" : "mega-trigger"} aria-expanded={activeMegaMenu === "women"} aria-controls="gender-mega-menu" onMouseEnter={() => setActiveMegaMenu("women")} onFocus={() => setActiveMegaMenu("women")} onClick={() => setActiveMegaMenu(activeMegaMenu === "women" ? null : "women")}>WOMEN <span>⌄</span></button>
           <Link href="/electronics" onMouseEnter={() => setActiveMegaMenu(null)}>ELECTRONICS</Link>
           </nav>
-          <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle menu">
-            {open ? <X /> : <Menu />}
-          </button>
-        </div>
 
-        {activeMegaMenu && (
-          <div id="gender-mega-menu" className="mega-menu-panel">
-            <div className="mega-menu-inner">
-              <span className="mega-menu-title">{activeMegaMenu === "men" ? "MEN" : "WOMEN"}</span>
-              <Link className="mega-menu-shop-all" href={activeMegaMenu === "men" ? "/shop?gender=men" : "/shop?gender=women"} onClick={() => setActiveMegaMenu(null)}>SHOP ALL <span>↗</span></Link>
-              <Link href={activeMegaMenu === "men" ? "/clothing/mens" : "/clothing/womens"} onClick={() => setActiveMegaMenu(null)}>CLOTHING <span>↗</span></Link>
-              <Link href={activeMegaMenu === "men" ? "/footwear/mens" : "/footwear/womens"} onClick={() => setActiveMegaMenu(null)}>FOOTWEAR <span>↗</span></Link>
-              <Link href={activeMegaMenu === "men" ? "/accessories/mens" : "/accessories/womens"} onClick={() => setActiveMegaMenu(null)}>ACCESSORIES <span>↗</span></Link>
-            </div>
-          </div>
-        )}
-
-        <div className="header-bottom-row">
           <form className="header-search" action="/shop" method="get" role="search">
             <Search aria-hidden="true" />
-            <input type="search" name="q" placeholder="Search products, brands and more" aria-label="Search products" />
+            <input type="search" name="q" placeholder="Search" aria-label="Search products" />
             <button type="submit">SEARCH</button>
           </form>
           <div className="header-actions">
@@ -196,7 +179,24 @@ export function Header() {
             <small>{count}</small>
           </Link>
           </div>
+          <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle menu">
+            {open ? <X /> : <Menu />}
+          </button>
         </div>
+
+        {activeMegaMenu && (
+          <div id="gender-mega-menu" className="mega-menu-panel">
+            <div className="mega-menu-inner">
+              <span className="mega-menu-title">{activeMegaMenu === "men" ? "MEN" : "WOMEN"}</span>
+              <Link className="mega-menu-shop-all" href={activeMegaMenu === "men" ? "/shop?gender=men" : "/shop?gender=women"} onClick={() => setActiveMegaMenu(null)}>SHOP ALL <span>↗</span></Link>
+              <Link href={activeMegaMenu === "men" ? "/clothing/mens" : "/clothing/womens"} onClick={() => setActiveMegaMenu(null)}>CLOTHING <span>↗</span></Link>
+              <Link href={activeMegaMenu === "men" ? "/footwear/mens" : "/footwear/womens"} onClick={() => setActiveMegaMenu(null)}>FOOTWEAR <span>↗</span></Link>
+              <Link href={activeMegaMenu === "men" ? "/accessories/mens" : "/accessories/womens"} onClick={() => setActiveMegaMenu(null)}>ACCESSORIES <span>↗</span></Link>
+            </div>
+          </div>
+        )}
+
+>
       </header>
 
       {open && (
