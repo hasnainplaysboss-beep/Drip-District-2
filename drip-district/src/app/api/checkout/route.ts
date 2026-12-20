@@ -68,7 +68,7 @@ export async function POST(req: Request) {
     }
     const session = await stripe.checkout.sessions.create({
       mode: "payment", customer_email: email, shipping_address_collection: { allowed_countries: ["GB"] },
-      phone_number_collection: { enabled: true }, line_items, discounts: couponId ? [{ coupon: couponId }] : undefined,
+      phone_number_collection: { enabled: true }, line_items: lineItems, discounts: couponId ? [{ coupon: couponId }] : undefined,
       success_url: storeUrl + "/checkout/success?session_id={CHECKOUT_SESSION_ID}", cancel_url: storeUrl + "/cart",
       metadata: { source: "drip-district", customerId: customer?.id || "", deliveryOption, deliveryPence: String(deliveryPence), orderNumber, visitorId: visitorId || "", discountCode: discountRecord?.code || "" },
     });
