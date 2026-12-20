@@ -61,9 +61,9 @@ export async function POST(req: Request) {
           for (const item of order.items) {
             if (!item.variantId) continue;
             const variant = await prisma.productVariant.findUnique({ where: { id: item.variantId }, include: { product: true } });
-            if (variant && variant.stock <= threshold) lowItems.push(variant.product.title + " — " + (variant.size || "One size") + " / " + (variant.colour || "Default") + ": " + variant.stock + " left");
+            if (variant && variant.stock <= threshold && (variant.stock + item.quantity > threshold || variant.stock === 0)) lowItems.push(variant.product.title + " — " + (variant.size || "One size") + " / " + (variant.colour || "Default") + ": " + variant.stock + " left");
           }
-          const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+          const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.ADMIN_EMAIL;
           if (lowItems.length && adminEmail) await sendEmail(adminEmail, "Drip Plugz low-stock alert", "These variants are at or below your low-stock threshold (" + threshold + "):\n\n" + lowItems.join("\n"));
         }
       }
