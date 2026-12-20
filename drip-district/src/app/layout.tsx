@@ -27,7 +27,7 @@ export default async function RootLayout({
     where: { key: "storeComingSoon" },
     select: { value: true },
   });
-  const comingSoon = comingSoonSetting?.value === "true" && !isAdminRoute;
+  const comingSoon = (comingSoonSetting?.value ?? "true") === "true" && !isAdminRoute;
 
   if (comingSoon) {
     return (
