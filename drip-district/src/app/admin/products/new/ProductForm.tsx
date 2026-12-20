@@ -496,7 +496,6 @@ export default function ProductForm({
         </p>
 
         <input
-          ref={imageInput}
           type="file"
           accept="image/*"
           multiple
