@@ -526,6 +526,7 @@ export default function ProductForm({
         .filter((url) => existingImages.includes(url));
 
       orderedExistingImages.forEach((url) => form.append("existingImages", url));
+      const uploadedUrlsByPhotoId = new Map<string, string>();
 
       for (let index = 0; index < orderedNewImages.length; index++) {
         const image = orderedNewImages[index];
@@ -544,7 +545,18 @@ export default function ProductForm({
           throw new Error(uploadResult.error || `Could not upload photo ${index + 1}.`);
         }
 
-        form.append("uploadedImageUrls", applyCloudinaryCrop(uploadResult.url, image.cropTransform));
+        const croppedUrl = applyCloudinaryCrop(uploadResult.url, image.cropTransform);
+        uploadedUrlsByPhotoId.set(`new:${image.id}`, croppedUrl);
+        form.append("uploadedImageUrls", croppedUrl);
+      }
+
+      for (const photoId of photoOrder) {
+        if (photoId.startsWith("existing:")) {
+          form.append("orderedImageUrls", photoId.slice("existing:".length));
+        } else {
+          const uploadedUrl = uploadedUrlsByPhotoId.get(photoId);
+          if (uploadedUrl) form.append("orderedImageUrls", uploadedUrl);
+        }
       }
 
       variants.forEach((variant) => {
