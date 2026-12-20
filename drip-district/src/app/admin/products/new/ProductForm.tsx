@@ -69,6 +69,43 @@ function makeSlug(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+async function compressImage(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  const maxDimension = 1800;
+  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    bitmap.close();
+    throw new Error("Your browser could not prepare this image.");
+  }
+
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  let quality = 0.82;
+  let blob: Blob | null = null;
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", quality)
+    );
+
+    if (blob && blob.size <= 4 * 1024 * 1024) break;
+    quality -= 0.12;
+  }
+
+  if (!blob || blob.size > 4 * 1024 * 1024) {
+    throw new Error("This image is too large to upload. Try a smaller image.");
+  }
+
+  const name = file.name.replace(/\\.[^.]+$/, "") + ".webp";
+  return new File([blob], name, { type: "image/webp", lastModified: Date.now() });
+}
+
 function makeVariant(id: number): Variant {
   return {
     id,
@@ -182,24 +219,21 @@ export default function ProductForm({
 
     try {
       const newImages = await Promise.all(
-        files.map(
-          (file) =>
-            new Promise<SelectedImage>((resolve, reject) => {
-              const reader = new FileReader();
+        files.map(async (originalFile) => {
+          const file = await compressImage(originalFile);
+          return new Promise<SelectedImage>((resolve, reject) => {
+            const reader = new FileReader();
 
-              reader.onload = () => {
-                resolve({
-                  file,
-                  preview: String(reader.result),
-                });
-              };
+            reader.onload = () => {
+              resolve({ file, preview: String(reader.result) });
+            };
 
-              reader.onerror = () =>
-                reject(new Error("Could not preview image."));
+            reader.onerror = () =>
+              reject(new Error("Could not preview image."));
 
-              reader.readAsDataURL(file);
-            })
-        )
+            reader.readAsDataURL(file);
+          });
+        })
       );
 
       setSelectedImages((current) => [...current, ...newImages]);
@@ -346,9 +380,25 @@ export default function ProductForm({
         form.append("existingImages", url);
       });
 
-      selectedImages.forEach((image) => {
-        form.append("images", image.file);
-      });
+      for (let index = 0; index < selectedImages.length; index++) {
+        const image = selectedImages[index];
+        setMessage(`Uploading photo ${index + 1} of ${selectedImages.length}...`);
+
+        const imageForm = new FormData();
+        imageForm.append("image", image.file);
+
+        const uploadResponse = await fetch("/api/admin/products/upload-image", {
+          method: "POST",
+          body: imageForm,
+        });
+        const uploadResult = await uploadResponse.json();
+
+        if (!uploadResponse.ok || !uploadResult.url) {
+          throw new Error(uploadResult.error || `Could not upload photo ${index + 1}.`);
+        }
+
+        form.append("uploadedImageUrls", uploadResult.url);
+      }
 
       variants.forEach((variant) => {
         form.append("variantSize", variant.size);
@@ -379,7 +429,7 @@ export default function ProductForm({
       router.refresh();
     } catch (error) {
       console.error("PRODUCT FORM ERROR:", error);
-      setMessage("Something went wrong. Please try again.");
+      setMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.");
     } finally {
       setSaving(false);
     }
