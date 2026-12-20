@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Variant = {
@@ -69,6 +69,43 @@ function makeSlug(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+async function compressImage(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  const maxDimension = 1800;
+  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    bitmap.close();
+    throw new Error("Your browser could not prepare this image.");
+  }
+
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  let quality = 0.82;
+  let blob: Blob | null = null;
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", quality)
+    );
+
+    if (blob && blob.size <= 4 * 1024 * 1024) break;
+    quality -= 0.12;
+  }
+
+  if (!blob || blob.size > 4 * 1024 * 1024) {
+    throw new Error("This image is too large to upload. Try a smaller image.");
+  }
+
+  const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
+  return new File([blob], name, { type: "image/webp", lastModified: Date.now() });
+}
+
 function makeVariant(id: number): Variant {
   return {
     id,
@@ -86,7 +123,6 @@ export default function ProductForm({
   initialProduct?: ExistingProduct;
 }) {
   const router = useRouter();
-  const imageInput = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState(initialProduct?.title || "");
   const [slug, setSlug] = useState(initialProduct?.slug || "");
@@ -152,63 +188,69 @@ export default function ProductForm({
 
   const isEditing = Boolean(initialProduct);
 
-  async function chooseImages(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files || []);
-
+  async function processImageFiles(files: File[]) {
     if (!files.length) return;
 
-    const remainingSlots =
-      8 - existingImages.length - selectedImages.length;
-
+    const remainingSlots = 8 - existingImages.length - selectedImages.length;
     if (files.length > remainingSlots) {
       setMessage("You can add a maximum of 8 images per product.");
-      event.target.value = "";
       return;
     }
 
     for (const file of files) {
       if (!file.type.startsWith("image/")) {
         setMessage("Please choose image files only.");
-        event.target.value = "";
         return;
       }
-
       if (file.size > 10 * 1024 * 1024) {
         setMessage("Each image must be smaller than 10MB.");
-        event.target.value = "";
         return;
       }
     }
 
     try {
-      const newImages = await Promise.all(
-        files.map(
-          (file) =>
-            new Promise<SelectedImage>((resolve, reject) => {
-              const reader = new FileReader();
-
-              reader.onload = () => {
-                resolve({
-                  file,
-                  preview: String(reader.result),
-                });
-              };
-
-              reader.onerror = () =>
-                reject(new Error("Could not preview image."));
-
-              reader.readAsDataURL(file);
-            })
-        )
-      );
-
+      const newImages = await Promise.all(files.map(async (originalFile) => {
+        const file = await compressImage(originalFile);
+        return new Promise<SelectedImage>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve({ file, preview: String(reader.result) });
+          reader.onerror = () => reject(new Error("Could not preview image."));
+          reader.readAsDataURL(file);
+        });
+      }));
       setSelectedImages((current) => [...current, ...newImages]);
       setMessage("");
-    } catch {
-      setMessage("Could not preview your selected photos. Please try again.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not prepare those photos. Please try again.");
     }
+  }
 
+  async function chooseImages(event: ChangeEvent<HTMLInputElement>) {
+    await processImageFiles(Array.from(event.target.files || []));
     event.target.value = "";
+  }
+
+  const [isDraggingImages, setIsDraggingImages] = useState(false);
+
+  function handleImageDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "copy";
+    setIsDraggingImages(true);
+  }
+
+  async function handleImageDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDraggingImages(false);
+    const files = Array.from(event.dataTransfer.files || []).filter((file) =>
+      file.type.startsWith("image/")
+    );
+    if (!files.length) {
+      setMessage("No image files were detected. Drag the photo files directly from Downloads into this box.");
+      return;
+    }
+    await processImageFiles(files);
   }
 
   function removeExistingImage(index: number) {
@@ -346,9 +388,25 @@ export default function ProductForm({
         form.append("existingImages", url);
       });
 
-      selectedImages.forEach((image) => {
-        form.append("images", image.file);
-      });
+      for (let index = 0; index < selectedImages.length; index++) {
+        const image = selectedImages[index];
+        setMessage(`Uploading photo ${index + 1} of ${selectedImages.length}...`);
+
+        const imageForm = new FormData();
+        imageForm.append("image", image.file);
+
+        const uploadResponse = await fetch("/api/admin/products/upload-image", {
+          method: "POST",
+          body: imageForm,
+        });
+        const uploadResult = await uploadResponse.json();
+
+        if (!uploadResponse.ok || !uploadResult.url) {
+          throw new Error(uploadResult.error || `Could not upload photo ${index + 1}.`);
+        }
+
+        form.append("uploadedImageUrls", uploadResult.url);
+      }
 
       variants.forEach((variant) => {
         form.append("variantSize", variant.size);
@@ -379,7 +437,7 @@ export default function ProductForm({
       router.refresh();
     } catch (error) {
       console.error("PRODUCT FORM ERROR:", error);
-      setMessage("Something went wrong. Please try again.");
+      setMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -459,13 +517,40 @@ export default function ProductForm({
         </p>
 
         <input
-          ref={imageInput}
           type="file"
-          accept="image/*"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           multiple
           onChange={chooseImages}
           style={fieldStyle}
         />
+
+        <div
+          onDragEnter={handleImageDragOver}
+          onDragOver={handleImageDragOver}
+          onDragLeave={(event) => {
+            event.preventDefault();
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setIsDraggingImages(false);
+            }
+          }}
+          onDrop={handleImageDrop}
+          role="region"
+          aria-label="Drop product photos here"
+          style={{
+            border: isDraggingImages ? "3px dashed #111" : "2px dashed #999",
+            background: isDraggingImages ? "#eeeeee" : "#fafafa",
+            color: "#111",
+            padding: "30px 18px",
+            textAlign: "center",
+            cursor: "copy",
+            display: "grid",
+            gap: "8px",
+          }}
+        >
+          <strong>DROP FILES IN HERE</strong>
+          <span>Drag pictures from Downloads on your Mac and drop them inside this box.</span>
+          <span className="muted">Up to 8 product photos. Images are added to this product when you save.</span>
+        </div>
 
         <p className="muted">
           {existingImages.length + selectedImages.length} of 8 photos selected

@@ -183,59 +183,29 @@ export async function POST(request: Request) {
         )
       : [];
 
-    const imageFiles = form
-      .getAll("images")
-      .filter(
-        (item): item is File =>
-          item instanceof File && item.size > 0
-      );
+    const uploadedImageUrls = form.getAll("uploadedImageUrls").map(String);
+    const cloudinaryPrefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
+    const validUploadedUrls = uploadedImageUrls.filter(
+      (url) =>
+        url.startsWith(cloudinaryPrefix) &&
+        url.includes("/drip-district/products/")
+    );
 
-    if (keptImages.length + imageFiles.length > 8) {
+    if (validUploadedUrls.length !== uploadedImageUrls.length) {
+      return NextResponse.json(
+        { error: "One or more uploaded product photos are invalid. Please try again." },
+        { status: 400 }
+      );
+    }
+
+    if (keptImages.length + validUploadedUrls.length > 8) {
       return NextResponse.json(
         { error: "A product can have a maximum of 8 images." },
         { status: 400 }
       );
     }
 
-    for (const file of imageFiles) {
-      if (
-        !file.type.startsWith("image/") ||
-        file.size > 10 * 1024 * 1024
-      ) {
-        return NextResponse.json(
-          {
-            error:
-              "Each image must be an image file smaller than 10MB.",
-          },
-          { status: 400 }
-        );
-      }
-    }
-
-    if (imageFiles.length > 0) {
-      if (
-        !process.env.CLOUDINARY_CLOUD_NAME ||
-        !process.env.CLOUDINARY_API_KEY ||
-        !process.env.CLOUDINARY_API_SECRET
-      ) {
-        return NextResponse.json(
-          {
-            error:
-              "Cloudinary settings are missing. Check your Vercel environment variables.",
-          },
-          { status: 500 }
-        );
-      }
-    }
-
-    const newImageUrls: string[] = [];
-
-    for (const file of imageFiles) {
-      const imageUrl = await uploadImage(file);
-      newImageUrls.push(imageUrl);
-    }
-
-    const images = [...keptImages, ...newImageUrls];
+    const images = [...keptImages, ...validUploadedUrls];
 
     const uniqueSizes = [
       ...new Set(
