@@ -381,3 +381,40 @@
   text-align: center;
   margin: 0 0 12px;
 }
+
+
+/* Keep Best Sellers cards and images separated at every screen size */
+.featured-carousel > .product-card {
+  display: block;
+  flex: 0 0 28% !important;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.featured-carousel .product-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  background-size: cover;
+  background-position: center;
+}
+
+@media (max-width: 640px) {
+  .featured-carousel {
+    gap: 14px !important;
+    padding-left: 1px;
+    padding-right: 14px;
+  }
+
+  .featured-carousel > .product-card {
+    flex: 0 0 78% !important;
+    max-width: 78%;
+  }
+
+  .featured-carousel .product-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+}
