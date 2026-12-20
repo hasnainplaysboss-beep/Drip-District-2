@@ -14,7 +14,7 @@ export default async function Admin() {
     <section className="section">
       <div className="eyebrow">DRIP DISTRICT / CONTROL</div>
       <h1 className="section-heading">ADMIN DASHBOARD</h1>
-      <LaunchModeControl initialComingSoon={setting?.value === "true"} />
+      <LaunchModeControl initialComingSoon={setting?.value !== "false"} />
       <div className="admin-grid">
         <Link href="/admin/customers">CUSTOMERS</Link>
         <Link href="/admin/revenue">REVENUE</Link>
