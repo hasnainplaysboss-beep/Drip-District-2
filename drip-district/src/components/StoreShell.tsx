@@ -82,13 +82,9 @@ export function Header() {
           </Link>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-          <Link href="/" onMouseEnter={() => setActiveMegaMenu(null)}>HOME</Link>
-          <Link href="/shop" onMouseEnter={() => setActiveMegaMenu(null)}>SHOP</Link>
           <button type="button" className={activeMegaMenu === "men" ? "mega-trigger active" : "mega-trigger"} aria-expanded={activeMegaMenu === "men"} aria-controls="gender-mega-menu" onMouseEnter={() => setActiveMegaMenu("men")} onFocus={() => setActiveMegaMenu("men")} onClick={() => setActiveMegaMenu(activeMegaMenu === "men" ? null : "men")}>MEN <span>⌄</span></button>
           <button type="button" className={activeMegaMenu === "women" ? "mega-trigger active" : "mega-trigger"} aria-expanded={activeMegaMenu === "women"} aria-controls="gender-mega-menu" onMouseEnter={() => setActiveMegaMenu("women")} onFocus={() => setActiveMegaMenu("women")} onClick={() => setActiveMegaMenu(activeMegaMenu === "women" ? null : "women")}>WOMEN <span>⌄</span></button>
           <Link href="/electronics" onMouseEnter={() => setActiveMegaMenu(null)}>ELECTRONICS</Link>
-          <Link href="/about" onMouseEnter={() => setActiveMegaMenu(null)}>ABOUT</Link>
-          <Link href="/contact" onMouseEnter={() => setActiveMegaMenu(null)}>CONTACT</Link>
           </nav>
           <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle menu">
             {open ? <X /> : <Menu />}
@@ -99,7 +95,7 @@ export function Header() {
           <div id="gender-mega-menu" className="mega-menu-panel">
             <div className="mega-menu-inner">
               <span className="mega-menu-title">{activeMegaMenu === "men" ? "MEN" : "WOMEN"}</span>
-              <Link className="mega-menu-shop-all" href="/shop" onClick={() => setActiveMegaMenu(null)}>SHOP ALL <span>↗</span></Link>
+              <Link className="mega-menu-shop-all" href={activeMegaMenu === "men" ? "/shop?gender=men" : "/shop?gender=women"} onClick={() => setActiveMegaMenu(null)}>SHOP ALL <span>↗</span></Link>
               <Link href={activeMegaMenu === "men" ? "/clothing/mens" : "/clothing/womens"} onClick={() => setActiveMegaMenu(null)}>CLOTHING <span>↗</span></Link>
               <Link href={activeMegaMenu === "men" ? "/footwear/mens" : "/footwear/womens"} onClick={() => setActiveMegaMenu(null)}>FOOTWEAR <span>↗</span></Link>
               <Link href={activeMegaMenu === "men" ? "/accessories/mens" : "/accessories/womens"} onClick={() => setActiveMegaMenu(null)}>ACCESSORIES <span>↗</span></Link>

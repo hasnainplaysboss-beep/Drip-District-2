@@ -21,6 +21,7 @@ type ShopProps = {
     category?: string;
     sort?: string;
     q?: string;
+    gender?: string;
   }>;
 };
 
@@ -30,6 +31,7 @@ export default async function Shop({ searchParams }: ShopProps) {
   const category = params.category || "all";
   const sort = params.sort || "newest";
   const searchQuery = params.q?.trim() || "";
+  const gender = params.gender === "men" ? "Mens " : params.gender === "women" ? "Womens " : "";
 
   let products: ShopProduct[] = [];
 
@@ -42,6 +44,14 @@ export default async function Shop({ searchParams }: ShopProps) {
               category: {
                 equals: category,
                 mode: "insensitive",
+              },
+            }
+          : {}),
+        ...(gender
+          ? {
+              category: {
+                startsWith: gender,
+                mode: "insensitive" as const,
               },
             }
           : {}),
