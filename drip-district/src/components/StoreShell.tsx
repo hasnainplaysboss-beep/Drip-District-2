@@ -13,13 +13,16 @@ import {
   Heart,
 } from "lucide-react";
 import { useCart } from "./cart/CartProvider";
+import { formatGBP } from "@/lib/money";
 
 export function Header() {
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
   const [activeMegaMenu, setActiveMegaMenu] = useState<"men" | "women" | null>(null);
   const accountRef = useRef<HTMLDivElement>(null);
-  const { count } = useCart();
+  const { count, items, remove } = useCart();
+  const cartTotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -34,6 +37,7 @@ export function Header() {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setAccountOpen(false);
+        setCartOpen(false);
         setActiveMegaMenu(null);
       }
     }
@@ -174,10 +178,10 @@ export function Header() {
           <Link href="/wishlist" aria-label="Wishlist" className="header-icon-link">
             <Heart />
           </Link>
-          <Link href="/cart" aria-label="Basket" className="bag">
+          <button type="button" aria-label="Open basket" aria-expanded={cartOpen} className="bag header-cart-button" onClick={() => setCartOpen(true)}>
             <ShoppingBag />
             <small>{count}</small>
-          </Link>
+          </button>
           </div>
           <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle menu">
             {open ? <X /> : <Menu />}
@@ -196,8 +200,52 @@ export function Header() {
           </div>
         )}
 
->
       </header>
+
+      {cartOpen && (
+        <div className="cart-drawer-backdrop" role="presentation" onClick={() => setCartOpen(false)}>
+          <aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Your shopping bag" onClick={(event) => event.stopPropagation()}>
+            <div className="cart-drawer-header">
+              <div><span className="cart-drawer-eyebrow">DRIP PLUGZ</span><h2>Your bag ({count})</h2></div>
+              <button type="button" className="cart-drawer-close" aria-label="Close basket" onClick={() => setCartOpen(false)}><X /></button>
+            </div>
+            <div className="cart-drawer-content">
+              {items.length === 0 ? (
+                <div className="cart-drawer-empty">
+                  <ShoppingBag size={34} />
+                  <h3>Your bag is empty</h3>
+                  <p>Find something you like and add it to your bag.</p>
+                  <Link href="/shop" className="cart-drawer-primary" onClick={() => setCartOpen(false)}>SHOP NOW</Link>
+                </div>
+              ) : (
+                <>
+                  <div className="cart-drawer-items">
+                    {items.map((item) => (
+                      <div className="cart-drawer-item" key={item.id}>
+                        {item.image ? <img src={item.image} alt={item.title} /> : <div className="cart-drawer-item-placeholder"><ShoppingBag /></div>}
+                        <div className="cart-drawer-item-info">
+                          <strong>{item.title}</strong>
+                          {item.colour && <span>Colour: {item.colour}</span>}
+                          {item.size && <span>Size: {item.size}</span>}
+                          <span>Qty: {item.quantity} · {item.delivery} delivery</span>
+                          <button type="button" onClick={() => remove(item.id)}>Remove</button>
+                        </div>
+                        <strong className="cart-drawer-item-price">{formatGBP(item.price * item.quantity)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="cart-drawer-summary">
+                    <div><span>Subtotal</span><strong>{formatGBP(cartTotal)}</strong></div>
+                    <p>Delivery and discounts are calculated at checkout.</p>
+                    <Link href="/checkout" className="cart-drawer-primary" onClick={() => setCartOpen(false)}>CHECKOUT</Link>
+                    <Link href="/cart" className="cart-drawer-secondary" onClick={() => setCartOpen(false)}>VIEW BAG</Link>
+                  </div>
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {open && (
         <nav className="mobile-nav">
