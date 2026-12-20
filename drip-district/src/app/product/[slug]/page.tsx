@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import ProductExperience from "./ProductExperience";
 import ProductReviews from "./ProductReviews";
+import AnalyticsTracker from "@/components/AnalyticsTracker";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function ProductPage({
 
   return (
     <>
+      <AnalyticsTracker type="PRODUCT_VIEW" productId={p.id} />
       <div className="page-intro">
         <div className="eyebrow">DRIP DISTRICT / PRODUCT</div>
         <h1>{p.title}</h1>
@@ -74,6 +76,7 @@ export default async function ProductPage({
             </b>
 
             <p>{r.body}</p>
+            {r.imageUrls.map((url, index) => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={"Customer review photo " + (index + 1)} style={{ width: 110, height: 110, objectFit: "cover", margin: "10px 8px 0 0" }} /></a>)}
 
             {r.verified && <small>Verified purchase</small>}
             <small>Anonymous Customer</small>

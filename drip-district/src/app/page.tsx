@@ -54,7 +54,7 @@ export default async function Home() {
           <h1>
             THE PLUGZ
             <br />
-            OF WHAT'S NEXT.
+            OF WHAT&apos;S NEXT.
           </h1>
           <p>Designer clothing. Tech. Accessories.</p>
           <Link className="outline-button" href="/shop">
@@ -78,7 +78,7 @@ export default async function Home() {
         </div>
         <div>
           <b>☏</b>
-          <span>DEDICATED SUPPORT<br />WE'RE HERE TO HELP</span>
+          <span>DEDICATED SUPPORT<br />WE&apos;RE HERE TO HELP</span>
         </div>
       </section>
 

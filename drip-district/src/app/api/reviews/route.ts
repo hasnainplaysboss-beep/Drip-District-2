@@ -14,7 +14,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const { productId, rating, title, body } = await req.json();
+    const { productId, rating, title, body, imageUrls } = await req.json();
+    const safeImageUrls = Array.isArray(imageUrls) ? imageUrls.filter((url: unknown): url is string => typeof url === "string" && url.startsWith("https://res.cloudinary.com/") && url.includes("/drip-district/reviews/")).slice(0, 3) : [];
 
     if (
       !productId ||
@@ -96,6 +97,7 @@ export async function POST(req: Request) {
         rating,
         title: typeof title === "string" ? title.trim() || null : null,
         body: body.trim(),
+        imageUrls: safeImageUrls,
         verified: true,
         approved: false,
       },
@@ -105,8 +107,8 @@ export async function POST(req: Request) {
       success: true,
       message: "Review submitted! It will appear once approved.",
     });
-  } catch (error: any) {
-    if (error?.code === "P2002") {
+  } catch (error: unknown) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
       return NextResponse.json(
         { error: "You have already reviewed this product." },
         { status: 409 }

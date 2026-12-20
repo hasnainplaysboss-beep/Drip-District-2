@@ -9,6 +9,7 @@ type Review = {
   rating: number;
   title: string | null;
   body: string;
+  imageUrls: string[];
   verified: boolean;
   createdAt: string;
   product: {
@@ -112,6 +113,7 @@ export default function AdminReviewsPage() {
               {review.title && <h4>{review.title}</h4>}
 
               <p style={{ whiteSpace: "pre-wrap" }}>{review.body}</p>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{review.imageUrls?.map((url) => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt="Customer review upload" style={{ width: 100, height: 100, objectFit: "cover" }} /></a>)}</div>
 
               <p style={{ fontSize: 13, opacity: 0.7 }}>
                 Anonymous Customer ·{" "}

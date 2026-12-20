@@ -21,6 +21,10 @@ export default async function Admin() {
         <Link href="/admin/orders">ORDERS</Link>
         <Link href="/admin/products">PRODUCTS</Link>
         <Link href="/admin/reviews">REVIEWS</Link>
+        <Link href="/admin/discounts">DISCOUNT CODES</Link>
+        <Link href="/admin/inventory">LOW STOCK</Link>
+        <Link href="/admin/abandoned-carts">ABANDONED BASKETS</Link>
+        <Link href="/admin/analytics">STORE ANALYTICS</Link>
       </div>
     </section>
   );

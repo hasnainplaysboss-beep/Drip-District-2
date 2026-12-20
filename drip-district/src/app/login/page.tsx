@@ -1,6 +1,8 @@
 
 
 
+import Link from "next/link";
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -21,9 +23,9 @@ export default async function LoginPage({
   return (
     <main className="auth-container">
       <div className="auth-card">
-        <a href="/" className="auth-logo">
+        <Link href="/" className="auth-logo">
           DRIP PLUGZ
-        </a>
+        </Link>
 
         <h1>Welcome back.</h1>
         <p>Sign in to your Drip Plugz account.</p>
@@ -58,7 +60,7 @@ export default async function LoginPage({
         </form>
 
         <p className="auth-footer">
-          Don't have an account? <a href="/signup">Create one</a>
+          Don&apos;t have an account? <Link href="/signup">Create one</Link>
         </p>
       </div>
     </main>

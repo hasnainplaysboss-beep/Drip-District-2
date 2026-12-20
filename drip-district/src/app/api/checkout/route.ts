@@ -1,6 +1,3 @@
-
-
-
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { randomInt } from "node:crypto";
@@ -11,223 +8,83 @@ export const runtime = "nodejs";
 
 async function generateOrderNumber() {
   for (let attempt = 0; attempt < 20; attempt++) {
-    const number = `DP-${randomInt(0, 1000000)
-      .toString()
-      .padStart(6, "0")}`;
-
-    const existing = await prisma.order.findUnique({
-      where: { orderNumber: number },
-      select: { id: true },
-    });
-
-    if (!existing) {
-      return number;
-    }
+    const number = "DP-" + randomInt(0, 1000000).toString().padStart(6, "0");
+    const existing = await prisma.order.findUnique({ where: { orderNumber: number }, select: { id: true } });
+    if (!existing) return number;
   }
-
   throw new Error("Unable to generate a unique order number. Please try again.");
 }
 
 export async function POST(req: Request) {
   try {
-    if (!process.env.STRIPE_SECRET_KEY) {
-      return NextResponse.json(
-        { error: "Payments are not configured." },
-        { status: 503 }
-      );
-    }
-
+    if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not configured." }, { status: 503 });
     const body = await req.json();
     const customer = await getCustomerSession();
-    const email = customer
-      ? customer.email
-      : String(body.email || "").trim().toLowerCase();
-
+    const email = customer ? customer.email : String(body.email || "").trim().toLowerCase();
     const items = body.items;
     const deliveryOption = body.deliveryOption;
-
-    if (
-      !email.includes("@") ||
-      !Array.isArray(items) ||
-      !items.length ||
-      items.length > 40
-    ) {
-      return NextResponse.json(
-        { error: "Enter a valid email and add items to your basket." },
-        { status: 400 }
-      );
-    }
-
-    if (!["STANDARD", "NEXT_DAY", "CHINA"].includes(deliveryOption)) {
-      return NextResponse.json(
-        { error: "Please select a delivery option." },
-        { status: 400 }
-      );
-    }
-
-    const ids = items.map(
-      (x: { variantId: string }) => String(x.variantId)
-    );
-
-    if (new Set(ids).size !== ids.length) {
-      return NextResponse.json(
-        { error: "Duplicate basket variants are not accepted." },
-        { status: 400 }
-      );
-    }
-
-    const variants = await prisma.productVariant.findMany({
-      where: { id: { in: ids }, active: true },
-      include: { product: true },
+    const visitorId = typeof body.visitorId === "string" && body.visitorId.length <= 100 ? body.visitorId : null;
+    if (!email.includes("@") || !Array.isArray(items) || !items.length || items.length > 40) return NextResponse.json({ error: "Enter a valid email and add items to your basket." }, { status: 400 });
+    if (!["STANDARD", "NEXT_DAY", "CHINA"].includes(deliveryOption)) return NextResponse.json({ error: "Please select a delivery option." }, { status: 400 });
+    const ids = items.map((item: { variantId: string }) => String(item.variantId));
+    if (new Set(ids).size !== ids.length) return NextResponse.json({ error: "Duplicate basket variants are not accepted." }, { status: 400 });
+    const variants = await prisma.productVariant.findMany({ where: { id: { in: ids }, active: true }, include: { product: true } });
+    if (variants.length !== items.length || variants.some((variant) => !variant.product.active)) return NextResponse.json({ error: "One or more products are unavailable." }, { status: 400 });
+    const expectedRegion = deliveryOption === "CHINA" ? "CHINA" : "UK";
+    if (variants.some((variant) => variant.deliveryRegion !== expectedRegion)) return NextResponse.json({ error: deliveryOption === "CHINA" ? "Your basket contains UK-delivery products. Please select UK delivery." : "Your basket contains China-delivery products. Please select China Shipping." }, { status: 400 });
+    const cleanItems = items.map((item: { variantId: string; quantity: number }) => {
+      const variant = variants.find((candidate) => candidate.id === item.variantId);
+      if (!variant) throw new Error("Product variant not found.");
+      if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > variant.stock) throw new Error("Insufficient stock for " + variant.product.title + ".");
+      return { variant, quantity: item.quantity };
     });
-
-    if (
-      variants.length !== items.length ||
-      variants.some((v) => !v.product.active)
-    ) {
-      return NextResponse.json(
-        { error: "One or more products are unavailable." },
-        { status: 400 }
-      );
-    }
-
-    const expectedRegion =
-      deliveryOption === "CHINA" ? "CHINA" : "UK";
-
-    if (variants.some((v) => v.deliveryRegion !== expectedRegion)) {
-      return NextResponse.json(
-        {
-          error:
-            deliveryOption === "CHINA"
-              ? "Your basket contains UK-delivery products. Please select UK delivery."
-              : "Your basket contains China-delivery products. Please select China Shipping.",
-        },
-        { status: 400 }
-      );
-    }
-
-    const cleanItems = items.map(
-      (item: { variantId: string; quantity: number }) => {
-        const v = variants.find((x) => x.id === item.variantId);
-
-        if (!v) {
-          throw new Error("Product variant not found.");
-        }
-
-        if (
-          !Number.isInteger(item.quantity) ||
-          item.quantity < 1 ||
-          item.quantity > v.stock
-        ) {
-          throw new Error(`Insufficient stock for ${v.product.title}.`);
-        }
-
-        return { variant: v, quantity: item.quantity };
+    const subtotal = cleanItems.reduce((sum, item) => sum + item.variant.pricePence * item.quantity, 0);
+    const deliveryPence = deliveryOption === "CHINA" ? 0 : deliveryOption === "NEXT_DAY" ? 499 : subtotal >= 7500 ? 0 : 399;
+    let discountRecord: { code: string; percentOff: number } | null = null;
+    let discountPence = 0;
+    const code = typeof body.discountCode === "string" ? body.discountCode.trim().toUpperCase() : "";
+    if (code) {
+      const discount = await prisma.discountCode.findUnique({ where: { code } });
+      if (!discount || !discount.active || (discount.expiresAt && discount.expiresAt <= new Date()) || (discount.usageLimit !== null && discount.usedCount >= discount.usageLimit) || subtotal < discount.minSpendPence) {
+        return NextResponse.json({ error: "That discount code is invalid, expired or doesn't meet its minimum spend." }, { status: 400 });
       }
-    );
-
-    const subtotal = cleanItems.reduce(
-      (sum, x) => sum + x.variant.pricePence * x.quantity,
-      0
-    );
-
-    const deliveryPence =
-      deliveryOption === "CHINA"
-        ? 0
-        : deliveryOption === "NEXT_DAY"
-          ? 499
-          : subtotal >= 7500
-            ? 0
-            : 399;
-
-    const total = subtotal + deliveryPence;
-
+      discountRecord = { code: discount.code, percentOff: discount.percentOff };
+      discountPence = Math.min(subtotal, Math.round(subtotal * discount.percentOff / 100));
+    }
+    const total = subtotal - discountPence + deliveryPence;
     const orderNumber = await generateOrderNumber();
-
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const storeUrl = process.env.STORE_URL || new URL(req.url).origin;
-
-    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
-      cleanItems.map((x) => ({
-        price_data: {
-          currency: "gbp",
-          product_data: {
-            name: `${x.variant.product.title} — ${x.variant.deliveryRegion} delivery`,
-          },
-          unit_amount: x.variant.pricePence,
-        },
-        quantity: x.quantity,
-      }));
-
-    const deliveryName =
-      deliveryOption === "CHINA"
-        ? "China Shipping (FREE · 2–3 weeks)"
-        : deliveryOption === "NEXT_DAY"
-          ? "UK Next Day Delivery"
-          : "UK Standard Delivery (2–5 working days)";
-
-    lineItems.push({
-      price_data: {
-        currency: "gbp",
-        product_data: { name: deliveryName },
-        unit_amount: deliveryPence,
-      },
-      quantity: 1,
-    });
-
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = cleanItems.map((item) => ({
+      price_data: { currency: "gbp", product_data: { name: item.variant.product.title + " — " + item.variant.deliveryRegion + " delivery" }, unit_amount: item.variant.pricePence },
+      quantity: item.quantity,
+    }));
+    const deliveryName = deliveryOption === "CHINA" ? "China Shipping (FREE · 2–3 weeks)" : deliveryOption === "NEXT_DAY" ? "UK Next Day Delivery" : "UK Standard Delivery (2–5 working days)";
+    lineItems.push({ price_data: { currency: "gbp", product_data: { name: deliveryName }, unit_amount: deliveryPence }, quantity: 1 });
+    let couponId: string | undefined;
+    if (discountRecord && discountPence > 0) {
+      const coupon = await stripe.coupons.create({ amount_off: discountPence, currency: "gbp", duration: "once", name: discountRecord.code });
+      couponId = coupon.id;
+    }
     const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      customer_email: email,
-      shipping_address_collection: {
-        allowed_countries: ["GB"],
-      },
-      phone_number_collection: { enabled: true },
-      line_items: lineItems,
-      success_url: `${storeUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${storeUrl}/cart`,
-      metadata: {
-        source: "drip-district",
-        customerId: customer?.id || "",
-        deliveryOption,
-        deliveryPence: String(deliveryPence),
-        orderNumber,
-      },
+      mode: "payment", customer_email: email, shipping_address_collection: { allowed_countries: ["GB"] },
+      phone_number_collection: { enabled: true }, line_items: lineItems, discounts: couponId ? [{ coupon: couponId }] : undefined,
+      success_url: storeUrl + "/checkout/success?session_id={CHECKOUT_SESSION_ID}", cancel_url: storeUrl + "/cart",
+      metadata: { source: "drip-district", customerId: customer?.id || "", deliveryOption, deliveryPence: String(deliveryPence), orderNumber, visitorId: visitorId || "", discountCode: discountRecord?.code || "" },
     });
-
     await prisma.order.create({
       data: {
-        orderNumber,
-        userId: customer?.id || null,
-        email,
-        stripeSessionId: session.id,
-        subtotalPence: subtotal,
-        deliveryPence,
-        totalPence: total,
-        items: {
-          create: cleanItems.map((x) => ({
-            productTitle: x.variant.product.title,
-            variantLabel: `${x.variant.deliveryRegion}${
-              x.variant.size ? ` / ${x.variant.size}` : ""
-            }${
-              x.variant.colour ? ` / ${x.variant.colour}` : ""
-            }`,
-            quantity: x.quantity,
-            unitPricePence: x.variant.pricePence,
-          })),
-        },
+        orderNumber, userId: customer?.id || null, email, stripeSessionId: session.id,
+        subtotalPence: subtotal, deliveryPence, totalPence: total, discountCode: discountRecord?.code || null, discountPence, visitorId,
+        items: { create: cleanItems.map((item) => ({
+          variantId: item.variant.id, productTitle: item.variant.product.title,
+          variantLabel: item.variant.deliveryRegion + (item.variant.size ? " / " + item.variant.size : "") + (item.variant.colour ? " / " + item.variant.colour : ""),
+          quantity: item.quantity, unitPricePence: item.variant.pricePence,
+        })) },
       },
     });
-
     return NextResponse.json({ url: session.url });
-  } catch (e) {
-    return NextResponse.json(
-      {
-        error:
-          e instanceof Error
-            ? e.message
-            : "Unable to create checkout session.",
-      },
-      { status: 400 }
-    );
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to create checkout session." }, { status: 400 });
   }
 }

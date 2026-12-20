@@ -13,6 +13,7 @@ export default function ProductReviews({
   const [body, setBody] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
 
   async function submitReview() {
     setMessage("");
@@ -25,6 +26,14 @@ export default function ProductReviews({
     setBusy(true);
 
     try {
+      const imageUrls: string[] = [];
+      for (const photo of photos) {
+        const form = new FormData(); form.append("image", photo); form.append("productId", productId);
+        const upload = await fetch("/api/reviews/upload-image", { method: "POST", body: form });
+        const uploaded = await upload.json();
+        if (!upload.ok) throw new Error(uploaded.error || "Could not upload review photo.");
+        imageUrls.push(uploaded.url);
+      }
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: {
@@ -35,6 +44,7 @@ export default function ProductReviews({
           rating,
           title,
           body,
+          imageUrls,
         }),
       });
 
@@ -51,6 +61,7 @@ export default function ProductReviews({
       setRating(5);
       setTitle("");
       setBody("");
+      setPhotos([]);
     } catch {
       setMessage("Something went wrong. Please try again.");
     } finally {
@@ -113,6 +124,12 @@ export default function ProductReviews({
           maxLength={2000}
           style={{ width: "100%", marginTop: 8 }}
         />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <label>Customer photos (up to 3, max 4MB each)</label>
+        <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { const selected = Array.from(event.target.files || []); if (selected.length > 3 || selected.some((file) => file.size > 4 * 1024 * 1024)) { setMessage("Choose up to 3 photos, each smaller than 4MB."); event.target.value = ""; return; } setPhotos(selected); }} />
+        {photos.map((photo) => <small key={photo.name}>{photo.name}</small>)}
       </div>
 
       <button
