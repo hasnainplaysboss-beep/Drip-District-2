@@ -53,10 +53,15 @@ export async function POST(req: Request) {
       }
       if (discount.perCustomerLimit !== null) {
         if (!deviceId) return NextResponse.json({ error: "We could not verify this device. Refresh checkout and try again." }, { status: 400 });
-        const deviceUses = await prisma.order.count({
-          where: { discountDeviceId: deviceId, discountCode: discount.code, status: { not: "CANCELLED" } },
+        const identifiers = [
+          { discountDeviceId: deviceId },
+          { email },
+          ...(customer?.id ? [{ userId: customer.id }] : []),
+        ];
+        const priorUses = await prisma.order.count({
+          where: { discountCode: discount.code, status: { not: "CANCELLED" }, OR: identifiers },
         });
-        if (deviceUses >= discount.perCustomerLimit) {
+        if (priorUses >= discount.perCustomerLimit) {
           return NextResponse.json({ error: "You have reached the maximum number of times this discount code can be used." }, { status: 400 });
         }
       }
