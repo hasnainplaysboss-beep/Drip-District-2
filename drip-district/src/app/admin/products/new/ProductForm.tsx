@@ -233,10 +233,35 @@ export default function ProductForm({
 
   const [isDraggingImages, setIsDraggingImages] = useState(false);
 
-  function handleImageDrop(event: React.DragEvent<HTMLDivElement>) {
+  function handleImageDragOver(event: React.DragEvent<HTMLElement>) {
+    // Finder files must be explicitly accepted during drag-over or macOS shows
+    // the no-drop/bin cursor and never sends a drop event.
     event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "copy";
+    setIsDraggingImages(true);
+  }
+
+  function handleImageDrop(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    event.stopPropagation();
     setIsDraggingImages(false);
-    void processImageFiles(Array.from(event.dataTransfer.files || []));
+
+    // Safari and Chromium can expose Finder drops through either files or items.
+    const itemFiles = Array.from(event.dataTransfer.items || [])
+      .filter((item) => item.kind === "file")
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => file !== null);
+    const files = itemFiles.length
+      ? itemFiles
+      : Array.from(event.dataTransfer.files || []);
+
+    if (!files.length) {
+      setMessage("No files were received. Drag image files from Finder directly onto this drop area.");
+      return;
+    }
+
+    void processImageFiles(files);
   }
 
   function removeExistingImage(index: number) {
@@ -432,6 +457,18 @@ export default function ProductForm({
   return (
     <form
       onSubmit={saveProduct}
+      onDragOver={(event) => {
+        // Prevent the browser from treating Finder file drops as navigation.
+        if (Array.from(event.dataTransfer.types || []).includes("Files")) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+        }
+      }}
+      onDrop={(event) => {
+        if (Array.from(event.dataTransfer.types || []).includes("Files")) {
+          event.preventDefault();
+        }
+      }}
       style={{
         display: "grid",
         gap: "24px",
@@ -512,21 +549,15 @@ export default function ProductForm({
         />
 
         <div
-          onDragEnter={(event) => {
-            event.preventDefault();
-            setIsDraggingImages(true);
-          }}
-          onDragOver={(event) => {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "copy";
-            setIsDraggingImages(true);
-          }}
+          onDragEnter={handleImageDragOver}
+          onDragOver={handleImageDragOver}
           onDragLeave={(event) => {
             event.preventDefault();
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
               setIsDraggingImages(false);
             }
           }}
+          onDropCapture={handleImageDrop}
           onDrop={handleImageDrop}
           onClick={() => imageInput.current?.click()}
           role="button"
