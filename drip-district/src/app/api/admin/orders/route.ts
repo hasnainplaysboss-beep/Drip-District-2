@@ -131,37 +131,13 @@ export async function DELETE(req: Request) {
 
     const existingOrder = await prisma.order.findUnique({
       where: { id: orderId },
-      include: {
-        returnRequest: true,
-      },
+      select: { id: true },
     });
 
     if (!existingOrder) {
       return NextResponse.json(
         { error: "Order not found." },
         { status: 404 }
-      );
-    }
-
-    const hasPayment = Boolean(
-      existingOrder.stripePaymentIntentId || existingOrder.stripeSessionId
-    );
-
-    const hasRefund =
-      Boolean(existingOrder.cancellationRefundId) ||
-      Boolean(existingOrder.returnRequest?.stripeRefundId);
-
-    if (
-      hasPayment ||
-      hasRefund ||
-      existingOrder.status !== "PENDING"
-    ) {
-      return NextResponse.json(
-        {
-          error:
-            "This order cannot be deleted because it has payment history or is no longer pending.",
-        },
-        { status: 409 }
       );
     }
 
