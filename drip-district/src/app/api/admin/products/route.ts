@@ -173,18 +173,30 @@ export async function POST(request: Request) {
       });
     }
 
-    const existingImages = form
-      .getAll("existingImages")
-      .map(String);
+    const existingImages = form.getAll("existingImages").map(String);
+    const cloudinaryPrefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
 
-    const keptImages = existingProduct
-      ? existingImages.filter((url) =>
-          existingProduct.images.includes(url)
-        )
-      : [];
+    const isKeptProductImage = (url: string) => {
+      if (!existingProduct || !url.startsWith(cloudinaryPrefix)) return false;
+      const marker = "/image/upload/";
+      const submittedPath = url.slice(url.indexOf(marker) + marker.length);
+      return existingProduct.images.some((originalUrl) => {
+        const originalIndex = originalUrl.indexOf(marker);
+        if (originalIndex < 0) return false;
+        const originalPath = originalUrl.slice(originalIndex + marker.length);
+        return submittedPath.endsWith(originalPath);
+      });
+    };
+
+    const keptImages = existingImages.filter(isKeptProductImage);
+    if (keptImages.length !== existingImages.length) {
+      return NextResponse.json(
+        { error: "One or more existing product photos are invalid. Please refresh and try again." },
+        { status: 400 }
+      );
+    }
 
     const uploadedImageUrls = form.getAll("uploadedImageUrls").map(String);
-    const cloudinaryPrefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
     const validUploadedUrls = uploadedImageUrls.filter(
       (url) =>
         url.startsWith(cloudinaryPrefix) &&
@@ -198,14 +210,21 @@ export async function POST(request: Request) {
       );
     }
 
-    if (keptImages.length + validUploadedUrls.length > 8) {
+    const orderedImageUrls = form.getAll("orderedImageUrls").map(String);
+    const allowedImageUrls = new Set([...keptImages, ...validUploadedUrls]);
+    const images = orderedImageUrls.length
+      ? orderedImageUrls.filter((url) => allowedImageUrls.has(url))
+      : [...keptImages, ...validUploadedUrls];
+
+    if (
+      images.length !== (orderedImageUrls.length || keptImages.length + validUploadedUrls.length) ||
+      images.length > 8
+    ) {
       return NextResponse.json(
-        { error: "A product can have a maximum of 8 images." },
+        { error: "The product photo order is invalid. Please check your photos and try again." },
         { status: 400 }
       );
     }
-
-    const images = [...keptImages, ...validUploadedUrls];
 
     const uniqueSizes = [
       ...new Set(
