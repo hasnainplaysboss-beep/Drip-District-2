@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export type RevenueOrder = {
@@ -225,7 +226,7 @@ export default function RevenueDashboard({ orders }: { orders: RevenueOrder[] })
             <h2 style={{ margin: 0, fontSize: 20 }}>Recent sales</h2>
             <p className="muted" style={{ margin: "6px 0 0", fontSize: 12 }}>Latest paid orders in this period</p>
           </div>
-          <a href="/admin/orders?filter=paid" style={{ fontSize: 12, fontWeight: 800, textDecoration: "underline" }}>View orders</a>
+          <Link href="/admin/orders?filter=paid" style={{ fontSize: 12, fontWeight: 800, textDecoration: "underline" }}>View orders</Link>
         </div>
         {recentOrders.length === 0 ? (
           <p className="muted" style={{ padding: "0 20px 20px" }}>No paid orders yet.</p>
