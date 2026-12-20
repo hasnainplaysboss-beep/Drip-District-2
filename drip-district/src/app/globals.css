@@ -336,18 +336,18 @@
 @media(max-width:768px){.live-search-results{max-height:60vh}.live-search-result{gap:8px;padding:9px}.live-search-result img,.live-search-result-image{width:36px;height:43px;flex-basis:36px}}
 
 
-/* Show the complete product photo without cropping */
+/* Fill product gallery frames edge to edge */
 .product-gallery-image {
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
 }
 
-/* Keep product cards consistent while showing each full product image */
+/* Fill product card frames edge to edge */
 .product-image {
-  height: auto;
+  height: 270px;
   aspect-ratio: 4 / 5;
-  background-color: #f5f5f5;
-  background-size: contain;
+  background-color: #171717;
+  background-size: cover;
   background-repeat: no-repeat;
   background-position: center;
 }
