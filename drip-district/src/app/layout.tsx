@@ -1,6 +1,6 @@
 import "./auth-pages.css";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { headers, cookies } from "next/headers";
 import "./globals.css";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { Header, Footer } from "@/components/StoreShell";
@@ -9,6 +9,7 @@ import WelcomeGate from "@/components/WelcomeGate";
 import ComingSoon from "@/components/ComingSoon";
 import AnalyticsConsent from "@/components/AnalyticsConsent";
 import { getCustomerSession } from "@/lib/customer-auth";
+import { hasPreviewAccess } from "@/lib/preview-access";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -28,9 +29,15 @@ export default async function RootLayout({
     where: { key: "storeComingSoon" },
     select: { value: true },
   });
-  const comingSoon = (comingSoonSetting?.value ?? "true") === "true" && !isAdminRoute;
+  const comingSoonEnabled = (comingSoonSetting?.value ?? "true") === "true";
+  const previewHash = await prisma.siteSetting.findUnique({
+    where: { key: "storePreviewPasswordHash" },
+    select: { value: true },
+  });
+  const previewToken = (await cookies()).get("dd_preview_access")?.value;
+  const hasAccess = Boolean(previewHash?.value) && await hasPreviewAccess(previewToken);
 
-  if (comingSoon) {
+  if (comingSoonEnabled && !isAdminRoute && !hasAccess) {
     return (
       <html lang="en">
         <body><ComingSoon /></body>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
 import { isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -11,6 +12,25 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
+
+    if (body.clearPreviewPassword === true) {
+      await prisma.siteSetting.deleteMany({ where: { key: "storePreviewPasswordHash" } });
+      return NextResponse.json({ success: true, hasPreviewPassword: false });
+    }
+
+    if (typeof body.previewPassword === "string") {
+      if (body.previewPassword.length < 8 || body.previewPassword.length > 200) {
+        return NextResponse.json({ error: "Preview passwords must be between 8 and 200 characters." }, { status: 400 });
+      }
+      const hash = await bcrypt.hash(body.previewPassword, 12);
+      await prisma.siteSetting.upsert({
+        where: { key: "storePreviewPasswordHash" },
+        create: { key: "storePreviewPasswordHash", value: hash },
+        update: { value: hash },
+      });
+      return NextResponse.json({ success: true, hasPreviewPassword: true });
+    }
+
     if (typeof body.comingSoon !== "boolean") {
       return NextResponse.json({ error: "A valid Coming Soon setting is required." }, { status: 400 });
     }
@@ -22,6 +42,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, comingSoon: body.comingSoon });
   } catch (error) {
     console.error("STORE MODE UPDATE ERROR:", error);
-    return NextResponse.json({ error: "Could not update the store mode. Please try again." }, { status: 500 });
+    return NextResponse.json({ error: "Could not update the store settings. Please try again." }, { status: 500 });
   }
 }
