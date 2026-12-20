@@ -107,8 +107,8 @@ export async function POST(req: Request) {
       success: true,
       message: "Review submitted! It will appear once approved.",
     });
-  } catch (error: any) {
-    if (error?.code === "P2002") {
+  } catch (error: unknown) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
       return NextResponse.json(
         { error: "You have already reviewed this product." },
         { status: 409 }

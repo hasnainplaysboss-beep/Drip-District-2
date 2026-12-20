@@ -244,7 +244,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-brand">
         DRIP PLUGZ
-        <p>THE PLUGZ OF WHAT'S NEXT.</p>
+        <p>THE PLUGZ OF WHAT&apos;S NEXT.</p>
       </div>
 
       <div className="footer-accordions">

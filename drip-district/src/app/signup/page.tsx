@@ -1,12 +1,14 @@
 
 
+import Link from "next/link";
+
 export default function SignupPage() {
   return (
     <main className="auth-container">
       <div className="auth-card">
-        <a href="/" className="auth-logo">
+        <Link href="/" className="auth-logo">
           DRIP PLUGZ
-        </a>
+        </Link>
 
         <h1>Join Drip Plugz.</h1>
         <p>Create your account to get started.</p>
@@ -54,7 +56,7 @@ export default function SignupPage() {
         </form>
 
         <p className="auth-footer">
-          Already have an account? <a href="/login">Sign in</a>
+          Already have an account? <Link href="/login">Sign in</Link>
         </p>
       </div>
     </main>

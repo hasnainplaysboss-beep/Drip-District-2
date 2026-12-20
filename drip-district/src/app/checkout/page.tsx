@@ -96,7 +96,7 @@ export default function Checkout() {
     setMessage("");
     if (!email.trim() || !email.includes("@")) { setMessage("Please enter a valid email address."); return; }
     if (!items.length) { setMessage("Your basket is empty."); return; }
-    if (!isUK && !isChina) { setMessage("We couldn't confirm your delivery region."); return; }
+    if (!isUK && !isChina) { setMessage("We couldn&apos;t confirm your delivery region."); return; }
     setBusy(true);
     try {
       const response = await fetch("/api/checkout", {

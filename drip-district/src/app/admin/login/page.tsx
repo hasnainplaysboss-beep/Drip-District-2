@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
@@ -41,9 +42,9 @@ export default function AdminLoginPage() {
   return (
     <main className="auth-container">
       <div className="auth-card">
-        <a href="/" className="auth-logo">
+        <Link href="/" className="auth-logo">
           DRIP DISTRICT
-        </a>
+        </Link>
 
         <span className="admin-label">ADMIN ACCESS</span>
 

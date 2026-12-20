@@ -131,7 +131,7 @@ export default async function AccountPage() {
 
         {orders.length === 0 ? (
           <div style={{ marginTop: "20px" }}>
-            <p>You haven't placed any orders yet.</p>
+            <p>You haven&apos;t placed any orders yet.</p>
             <Link className="outline-button" href="/shop">
               START SHOPPING
             </Link>
