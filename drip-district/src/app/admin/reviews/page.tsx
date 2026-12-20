@@ -1,6 +1,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Review = {
@@ -79,6 +80,7 @@ export default function AdminReviewsPage() {
 
   return (
     <main className="container" style={{ paddingTop: 30, paddingBottom: 50 }}>
+      <div className="eyebrow">DRIPPLUGZ / <Link href="/admin" style={{ color: "inherit", textDecoration: "none" }}>ADMIN</Link></div>
       <h1>Review Moderation</h1>
       <p>Review submissions before they appear publicly.</p>
 
