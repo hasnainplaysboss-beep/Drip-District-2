@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Variant = {
@@ -229,6 +229,8 @@ export default function ProductForm({
     await processImageFiles(Array.from(event.target.files || []));
     event.target.value = "";
   }
+
+  const [isDraggingImages, setIsDraggingImages] = useState(false);
 
   function removeExistingImage(index: number) {
     setExistingImages((current) =>
