@@ -20,6 +20,7 @@ type ExistingProduct = {
   category: string;
   description: string;
   images: string[];
+  imageColours?: string[];
   featured: boolean;
   active: boolean;
   variants: {
@@ -203,6 +204,12 @@ export default function ProductForm({
   const [photoOrder, setPhotoOrder] = useState<string[]>(
     (initialProduct?.images || []).map((url) => `existing:${url}`)
   );
+  const [imageColourByPhotoId, setImageColourByPhotoId] = useState<Record<string, string>>(() =>
+    Object.fromEntries((initialProduct?.images || []).map((url, index) => [
+      `existing:${url}`,
+      initialProduct?.imageColours?.[index] || "",
+    ]))
+  );
   const [draggedPhotoId, setDraggedPhotoId] = useState<string | null>(null);
   const [cropTarget, setCropTarget] = useState<{ id: string; src: string; kind: "existing" | "new" } | null>(null);
   const [cropDimensions, setCropDimensions] = useState<{ width: number; height: number } | null>(null);
@@ -291,6 +298,10 @@ export default function ProductForm({
       }));
       const imagesWithIds = newImages;
       setSelectedImages((current) => [...current, ...imagesWithIds]);
+      setImageColourByPhotoId((current) => ({
+        ...current,
+        ...Object.fromEntries(imagesWithIds.map((image) => [`new:${image.id}`, ""])),
+      }));
       setPhotoOrder((current) => [
         ...current,
         ...imagesWithIds.map((image) => `new:${image.id}`),
@@ -330,11 +341,21 @@ export default function ProductForm({
   }
 
   function removeExistingImage(url: string) {
+    setImageColourByPhotoId((current) => {
+      const next = { ...current };
+      delete next[`existing:${url}`];
+      return next;
+    });
     setExistingImages((current) => current.filter((image) => image !== url));
     setPhotoOrder((current) => current.filter((id) => id !== `existing:${url}`));
   }
 
   function removeSelectedImage(id: string) {
+    setImageColourByPhotoId((current) => {
+      const next = { ...current };
+      delete next[`new:${id}`];
+      return next;
+    });
     setSelectedImages((current) => current.filter((image) => image.id !== id));
     setPhotoOrder((current) => current.filter((photoId) => photoId !== `new:${id}`));
   }
@@ -398,6 +419,12 @@ export default function ProductForm({
       setExistingImages((current) =>
         current.map((url) => url === currentUrl ? croppedUrl : url)
       );
+      setImageColourByPhotoId((current) => {
+        const next = { ...current };
+        next[`existing:${croppedUrl}`] = next[cropTarget.id] || "";
+        delete next[cropTarget.id];
+        return next;
+      });
       setPhotoOrder((current) =>
         current.map((id) => id === cropTarget.id ? `existing:${croppedUrl}` : id)
       );
@@ -570,9 +597,13 @@ export default function ProductForm({
       for (const photoId of photoOrder) {
         if (photoId.startsWith("existing:")) {
           form.append("orderedImageUrls", photoId.slice("existing:".length));
+          form.append("orderedImageColours", imageColourByPhotoId[photoId] || "");
         } else {
           const uploadedUrl = uploadedUrlsByPhotoId.get(photoId);
-          if (uploadedUrl) form.append("orderedImageUrls", uploadedUrl);
+          if (uploadedUrl) {
+            form.append("orderedImageUrls", uploadedUrl);
+            form.append("orderedImageColours", imageColourByPhotoId[photoId] || "");
+          }
         }
       }
 
@@ -728,7 +759,7 @@ export default function ProductForm({
           <>
             <strong>PRODUCT PHOTO ORDER</strong>
             <p className="muted" style={{ margin: 0 }}>
-              Drag photos to rearrange them. The first photo is the main product image. Use CROP to frame each photo.
+              Drag photos to rearrange them. The first photo is the main product image. Use CROP to frame each photo, and assign a colour to make the shop jump to that photo when a customer selects that colour.
             </p>
             <div
               style={{
@@ -776,6 +807,19 @@ export default function ProductForm({
                       }}
                     />
                     <strong>{index === 0 ? "MAIN PHOTO" : `PHOTO ${index + 1}`}</strong>
+                    <label style={{ display: "grid", gap: "5px", fontSize: "13px", fontWeight: 600 }}>
+                      PHOTO COLOUR
+                      <select
+                        value={imageColourByPhotoId[photoId] || ""}
+                        onChange={(event) => setImageColourByPhotoId((current) => ({ ...current, [photoId]: event.target.value }))}
+                        style={{ ...fieldStyle, padding: "10px", fontSize: "14px" }}
+                      >
+                        <option value="">No colour (general photo)</option>
+                        {[...new Set(coloursInput.split(",").map((colour) => colour.trim()).filter(Boolean))].map((colour) => (
+                          <option key={colour} value={colour}>{colour}</option>
+                        ))}
+                      </select>
+                    </label>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
                       <button
                         type="button"
