@@ -9,6 +9,7 @@ export async function POST(request: Request) {
     if (!code || !Number.isInteger(subtotalPence) || subtotalPence < 0) return NextResponse.json({ error: "Enter a valid discount code." }, { status: 400 });
     const discount = await prisma.discountCode.findUnique({ where: { code } });
     if (!discount || !discount.active || (discount.expiresAt && discount.expiresAt <= new Date()) || (discount.usageLimit !== null && discount.usedCount >= discount.usageLimit) || subtotalPence < discount.minSpendPence) return NextResponse.json({ error: "That code is invalid, expired or doesn't meet its minimum spend." }, { status: 400 });
-    return NextResponse.json({ code: discount.code, discountPence: Math.min(subtotalPence, Math.round(subtotalPence * discount.percentOff / 100)), percentOff: discount.percentOff });
+    const amount = discount.amountOffPence ?? Math.round(subtotalPence * discount.percentOff / 100);
+    return NextResponse.json({ code: discount.code, discountPence: Math.min(subtotalPence, amount), percentOff: discount.percentOff, amountOffPence: discount.amountOffPence });
   } catch { return NextResponse.json({ error: "Unable to validate discount code." }, { status: 500 }); }
 }

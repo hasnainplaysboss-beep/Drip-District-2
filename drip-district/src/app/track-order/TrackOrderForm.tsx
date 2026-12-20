@@ -22,8 +22,7 @@ export default function TrackOrderForm() {
   async function lookup(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage(""); setResult(null);
     try {
-      const query = new URLSearchParams({ orderNumber, email });
-      const response = await fetch("/api/track-order?" + query.toString());
+      const response = await fetch("/api/track-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber, email }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to find order.");
       setResult(data);

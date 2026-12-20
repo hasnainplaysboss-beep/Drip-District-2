@@ -7,6 +7,7 @@ import { Header, Footer } from "@/components/StoreShell";
 import Chatbot from "@/components/Chatbot";
 import WelcomeGate from "@/components/WelcomeGate";
 import ComingSoon from "@/components/ComingSoon";
+import AnalyticsConsent from "@/components/AnalyticsConsent";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { prisma } from "@/lib/prisma";
 
@@ -46,6 +47,7 @@ export default async function RootLayout({
           <Header />
           <main>{children}</main>
           <Footer />
+          <AnalyticsConsent />
           <Chatbot />
         </CartProvider>
       </body>

@@ -25,9 +25,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     count: items.reduce((n, item) => n + item.quantity, 0),
     add: (item: Item) => {
       try {
-        let visitorId = localStorage.getItem("dd_visitor_id");
-        if (!visitorId) { visitorId = crypto.randomUUID(); localStorage.setItem("dd_visitor_id", visitorId); }
-        fetch("/api/analytics/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "ADD_TO_CART", visitorId, productId: item.id }) }).catch(() => {});
+        if (localStorage.getItem("dd_analytics_consent") === "yes") {
+          let visitorId = localStorage.getItem("dd_visitor_id");
+          if (!visitorId) { visitorId = crypto.randomUUID(); localStorage.setItem("dd_visitor_id", visitorId); }
+          fetch("/api/analytics/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "ADD_TO_CART", visitorId, productId: item.id }) }).catch(() => {});
+        }
       } catch {}
       setItems((old) => {
         const found = old.find((x) => x.id === item.id);

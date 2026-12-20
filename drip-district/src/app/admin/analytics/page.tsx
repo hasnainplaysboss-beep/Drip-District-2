@@ -21,7 +21,7 @@ export default async function AnalyticsPage() {
   const sizes = new Map<string, number>();
   for (const item of orderItems) {
     topProducts.set(item.productTitle, (topProducts.get(item.productTitle) || 0) + item.quantity);
-    const size = item.variantLabel.split("/").map((part) => part.trim()).find((part) => /^(xxs|xs|s|m|l|xl|xxl|xxxl|one size|[0-9]+)$/i.test(part));
+    const size = item.variantLabel.split("/").map((part) => part.trim()).find((part) => /^(xxs|xs|s|small|m|medium|l|large|xl|xxl|xxxl|one size|[0-9]+)$/i.test(part));
     if (size) sizes.set(size, (sizes.get(size) || 0) + item.quantity);
   }
   const rankedProducts = [...topProducts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);

@@ -32,9 +32,14 @@ export default function Checkout() {
   const total = subtotal - discountPence + deliveryCost;
 
   useEffect(() => {
-    let id = localStorage.getItem("dd_visitor_id");
-    if (!id) { id = crypto.randomUUID(); localStorage.setItem("dd_visitor_id", id); }
-    setVisitorId(id);
+    function prepareAnalytics() {
+      if (localStorage.getItem("dd_analytics_consent") !== "yes") { setVisitorId(""); return; }
+      let id = localStorage.getItem("dd_visitor_id");
+      if (!id) { id = crypto.randomUUID(); localStorage.setItem("dd_visitor_id", id); }
+      setVisitorId(id);
+    }
+    prepareAnalytics();
+    window.addEventListener("dd-analytics-consent", prepareAnalytics);
     const recoveryToken = new URLSearchParams(window.location.search).get("recovery");
     if (recoveryToken) {
       fetch("/api/cart/recovery?token=" + encodeURIComponent(recoveryToken))
@@ -42,6 +47,7 @@ export default function Checkout() {
         .then((data) => { replace(data.items || []); window.history.replaceState({}, "", "/checkout"); })
         .catch((error) => setMessage(error instanceof Error ? error.message : "Unable to restore basket."));
     }
+    return () => window.removeEventListener("dd-analytics-consent", prepareAnalytics);
   }, [replace]);
 
   useEffect(() => {
