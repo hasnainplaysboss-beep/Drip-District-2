@@ -5,6 +5,12 @@ import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
+const seasonalThemes = new Set([
+  "none", "christmas", "eid-fitr", "eid-adha", "ramadan", "diwali",
+  "halloween", "valentines", "easter", "new-year", "bonfire", "summer",
+  "holi", "lunar-new-year", "black-friday",
+]);
+
 export async function POST(request: Request) {
   if (!(await isAdmin())) {
     return NextResponse.json({ error: "Admin access required." }, { status: 401 });
@@ -12,6 +18,18 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
+
+    if (typeof body.seasonalTheme === "string") {
+      if (!seasonalThemes.has(body.seasonalTheme)) {
+        return NextResponse.json({ error: "That seasonal theme is not supported." }, { status: 400 });
+      }
+      await prisma.siteSetting.upsert({
+        where: { key: "storeSeasonalTheme" },
+        create: { key: "storeSeasonalTheme", value: body.seasonalTheme },
+        update: { value: body.seasonalTheme },
+      });
+      return NextResponse.json({ success: true, seasonalTheme: body.seasonalTheme });
+    }
 
     if (body.clearPreviewPassword === true) {
       await prisma.siteSetting.deleteMany({ where: { key: "storePreviewPasswordHash" } });
