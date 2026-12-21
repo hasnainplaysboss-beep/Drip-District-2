@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     ? body.history
         .filter(
           (item: unknown): item is ChatMessage =>
-            Boolean(item) &&
+            item !== null &&
             typeof item === "object" &&
             "role" in item &&
             "content" in item &&
