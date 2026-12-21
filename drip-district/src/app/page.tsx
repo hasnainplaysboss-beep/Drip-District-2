@@ -42,26 +42,13 @@ export default async function Home() {
     <>
       <section
         className="hero"
+        aria-label="Designer fashion campaign"
         style={{
-          backgroundImage:
-            "linear-gradient(90deg, rgba(0,0,0,0.75), rgba(0,0,0,0.15)), url('/images/dripplugz-banner.jpg')",
+          backgroundImage: "url('/images/dripplugz-banner.jpg')",
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
-      >
-        <div className="hero-copy">
-          <div className="eyebrow">DRIP PLUGZ</div>
-          <h1>
-            THE PLUGZ
-            <br />
-            OF WHAT&apos;S NEXT.
-          </h1>
-          <p>Designer clothing. Tech. Accessories.</p>
-          <Link className="outline-button" href="/shop">
-            DISCOVER THE COLLECTION&nbsp; →
-          </Link>
-        </div>
-      </section>
+      />
 
       <section className="trust-strip">
         <div>
