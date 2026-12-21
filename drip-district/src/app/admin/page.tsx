@@ -8,16 +8,17 @@ export const dynamic = "force-dynamic";
 
 export default async function Admin() {
   if (!(await isAdmin())) redirect("/admin/login");
-  const [setting, previewPassword] = await Promise.all([
+  const [setting, previewPassword, seasonalTheme] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { key: "storeComingSoon" }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: "storePreviewPasswordHash" }, select: { value: true } }),
+    prisma.siteSetting.findUnique({ where: { key: "storeSeasonalTheme" }, select: { value: true } }),
   ]);
 
   return (
     <section className="section">
       <div className="eyebrow">DRIP DISTRICT / CONTROL</div>
       <h1 className="section-heading">ADMIN DASHBOARD</h1>
-      <LaunchModeControl initialComingSoon={setting?.value !== "false"} hasPreviewPassword={Boolean(previewPassword?.value)} />
+      <LaunchModeControl initialComingSoon={setting?.value !== "false"} hasPreviewPassword={Boolean(previewPassword?.value)} initialTheme={seasonalTheme?.value ?? "none"} />
       <div className="admin-grid">
         <Link href="/admin/customers">CUSTOMERS</Link>
         <Link href="/admin/revenue">REVENUE</Link>

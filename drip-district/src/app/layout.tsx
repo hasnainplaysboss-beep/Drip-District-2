@@ -7,6 +7,7 @@ import { Header, Footer } from "@/components/StoreShell";
 import Chatbot from "@/components/Chatbot";
 import WelcomeGate from "@/components/WelcomeGate";
 import ComingSoon from "@/components/ComingSoon";
+import SeasonalEffects from "@/components/SeasonalEffects";
 import AnalyticsConsent from "@/components/AnalyticsConsent";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { hasPreviewAccess } from "@/lib/preview-access";
@@ -25,15 +26,12 @@ export default async function RootLayout({
   const requestHeaders = await headers();
   const pathname = requestHeaders.get("x-pathname") || "/";
   const isAdminRoute = pathname.startsWith("/admin");
-  const comingSoonSetting = await prisma.siteSetting.findUnique({
-    where: { key: "storeComingSoon" },
-    select: { value: true },
-  });
+  const [comingSoonSetting, previewHash, seasonalSetting] = await Promise.all([
+    prisma.siteSetting.findUnique({ where: { key: "storeComingSoon" }, select: { value: true } }),
+    prisma.siteSetting.findUnique({ where: { key: "storePreviewPasswordHash" }, select: { value: true } }),
+    prisma.siteSetting.findUnique({ where: { key: "storeSeasonalTheme" }, select: { value: true } }),
+  ]);
   const comingSoonEnabled = (comingSoonSetting?.value ?? "true") === "true";
-  const previewHash = await prisma.siteSetting.findUnique({
-    where: { key: "storePreviewPasswordHash" },
-    select: { value: true },
-  });
   const previewToken = (await cookies()).get("dd_preview_access")?.value;
   const hasAccess = Boolean(previewHash?.value) && await hasPreviewAccess(previewToken);
 
@@ -50,6 +48,7 @@ export default async function RootLayout({
     <html lang="en">
       <body>
         <CartProvider>
+          <SeasonalEffects theme={seasonalSetting?.value ?? "none"} />
           <WelcomeGate isLoggedIn={Boolean(session)} />
           <Header />
           <main>{children}</main>
