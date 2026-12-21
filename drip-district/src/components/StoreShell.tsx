@@ -282,6 +282,12 @@ export function Header() {
           </button>
         </div>
 
+        <nav className="mobile-category-nav" aria-label="Shop categories">
+          <Link href="/shop?gender=men">MEN</Link>
+          <Link href="/shop?gender=women">WOMEN</Link>
+          <Link href="/electronics">ELECTRONICS</Link>
+        </nav>
+
         {activeMegaMenu && (
           <div id="gender-mega-menu" className="mega-menu-panel">
             <div className="mega-menu-inner">
