@@ -18,6 +18,21 @@ export const metadata: Metadata = {
   title: "Drip Plugz | Official Online Store",
   description: "Shop the latest clothing, accessories and electronics at Drip Plugz.",
   alternates: { canonical: "/" },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  manifest: "/site.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Drip Plugz",
+    statusBarStyle: "black-translucent",
+  },
+  applicationName: "Drip Plugz",
+  themeColor: "#080808",
 };
 
 export default async function RootLayout({
