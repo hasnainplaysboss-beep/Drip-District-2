@@ -27,6 +27,7 @@ function isRateLimited(key: string) {
 
 export async function POST(req: Request) {
   if (!process.env.GROQ_API_KEY) {
+    console.error("[chat] GROQ_API_KEY is missing in this deployment.");
     return NextResponse.json(
       { reply: "AI support is being set up. Please use our Contact page for help in the meantime." },
       { status: 503 }
@@ -172,6 +173,11 @@ If a customer asks for a specific item not in this catalogue, suggest browsing /
     });
 
     if (!response.ok) {
+      const providerError = (await response.text()).slice(0, 1000);
+      console.error("[chat] Groq request failed", {
+        status: response.status,
+        error: providerError,
+      });
       if (response.status === 429) {
         return NextResponse.json(
           { reply: "I'm getting a lot of questions right now. Please wait a moment and try again." },
@@ -191,7 +197,11 @@ If a customer asks for a specific item not in this catalogue, suggest browsing /
     }
 
     return NextResponse.json({ reply: reply.trim() });
-  } catch {
+  } catch (error) {
+    console.error("[chat] Groq request threw an error", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error ? error.message : "Unknown error",
+    });
     return NextResponse.json(
       { reply: "Sorry, I couldn't connect just now. Please try again or use our Contact page." },
       { status: 502 }
