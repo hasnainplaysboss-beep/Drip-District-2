@@ -2,13 +2,56 @@
 
 import { useState } from "react";
 
-export default function LaunchModeControl({ initialComingSoon, hasPreviewPassword }: { initialComingSoon: boolean; hasPreviewPassword: boolean }) {
+const themes = [
+  { value: "none", label: "No theme — normal shop" },
+  { value: "christmas", label: "Christmas — falling snow + Santa sleigh" },
+  { value: "eid-fitr", label: "Eid al-Fitr — crescent moon + golden lights" },
+  { value: "eid-adha", label: "Eid al-Adha — crescent moon + golden lights" },
+  { value: "ramadan", label: "Ramadan — moon + lantern glow" },
+  { value: "diwali", label: "Diwali — diyas + glowing lights" },
+  { value: "halloween", label: "Halloween — bats + spooky sparkle" },
+  { value: "valentines", label: "Valentine’s Day — floating hearts" },
+  { value: "easter", label: "Easter — spring flowers + chicks" },
+  { value: "new-year", label: "New Year — golden fireworks sparkle" },
+  { value: "bonfire", label: "Bonfire Night — rising sparks" },
+  { value: "summer", label: "Summer — sunshine + flowers" },
+  { value: "holi", label: "Holi — colourful celebration" },
+  { value: "lunar-new-year", label: "Lunar New Year — lanterns" },
+  { value: "black-friday", label: "Black Friday — gold sparkle" },
+];
+
+export default function LaunchModeControl({ initialComingSoon, hasPreviewPassword, initialTheme }: { initialComingSoon: boolean; hasPreviewPassword: boolean; initialTheme: string }) {
   const [comingSoon, setComingSoon] = useState(initialComingSoon);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [password, setPassword] = useState("");
   const [passwordSaved, setPasswordSaved] = useState(hasPreviewPassword);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [theme, setTheme] = useState(initialTheme);
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [themeMessage, setThemeMessage] = useState("");
+
+  async function saveTheme(nextTheme: string) {
+    setTheme(nextTheme);
+    setSavingTheme(true);
+    setThemeMessage("");
+    setError("");
+    try {
+      const response = await fetch("/api/admin/site-mode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seasonalTheme: nextTheme }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not save the theme.");
+      setThemeMessage(nextTheme === "none" ? "Seasonal effects are switched off." : "Theme saved. Refresh the shop to see the effect.");
+    } catch (err) {
+      setTheme(initialTheme);
+      setError(err instanceof Error ? err.message : "Could not save the theme.");
+    } finally {
+      setSavingTheme(false);
+    }
+  }
 
   async function toggleMode() {
     setSaving(true);
@@ -60,6 +103,16 @@ export default function LaunchModeControl({ initialComingSoon, hasPreviewPasswor
         <button type="button" onClick={toggleMode} disabled={saving} style={{ border: "1px solid #fff", background: comingSoon ? "#fff" : "transparent", color: comingSoon ? "#000" : "#fff", padding: "13px 18px", fontWeight: 800, cursor: saving ? "wait" : "pointer", opacity: saving ? 0.6 : 1 }}>
           {saving ? "SAVING..." : comingSoon ? "LAUNCH SHOP" : "ENABLE COMING SOON"}
         </button>
+      </div>
+      <div style={{ borderTop: "1px solid #444", marginTop: "22px", paddingTop: "20px" }}>
+        <div className="eyebrow">SEASONAL STORE THEME</div>
+        <h3 style={{ margin: "8px 0" }}>Choose what visitors see</h3>
+        <p className="muted" style={{ margin: "0 0 14px" }}>Pick one theme to add subtle animated decorations across the shop. Choose No theme to turn them off.</p>
+        <select value={theme} onChange={(event) => void saveTheme(event.target.value)} disabled={savingTheme} style={{ width: "100%", maxWidth: "520px", padding: "14px", color: "#111", background: "#fff", border: "1px solid #777", fontWeight: 700 }}>
+          {themes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+        </select>
+        {savingTheme && <p className="muted" role="status">Saving theme...</p>}
+        {themeMessage && <p style={{ color: "#a8e6b0", fontSize: "13px" }} role="status">{themeMessage}</p>}
       </div>
       <div style={{ borderTop: "1px solid #444", marginTop: "22px", paddingTop: "20px" }}>
         <div className="eyebrow">PRIVATE SHOP PREVIEW</div>
