@@ -418,3 +418,47 @@
     aspect-ratio: 4 / 5;
   }
 }
+
+
+/* Match category and shop product cards to the Best Sellers layout. */
+.product-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 8px;
+  row-gap: 26px;
+  align-items: start;
+}
+.product-grid > .product-card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.product-grid .product-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  background-size: cover;
+  background-position: center;
+}
+.product-grid > .product-card h3 { padding: 0 6px; }
+
+@media (max-width: 900px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+    row-gap: 26px;
+  }
+}
+@media (max-width: 640px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+    row-gap: 26px;
+  }
+  .product-grid .product-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+}
