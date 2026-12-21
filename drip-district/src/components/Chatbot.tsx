@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -15,45 +14,45 @@ export default function Chatbot() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      text: "Welcome to Drip Plugz. How can I help with your order, delivery or products?",
+      text: "Welcome to Drip Plugz AI. I'm here to help you find products, compare styles and get answers about delivery, returns and orders. What are you looking for?",
     },
   ]);
   const [busy, setBusy] = useState(false);
 
   async function send() {
     const q = input.trim();
-
     if (!q || busy) return;
 
-    setMessages((m) => [...m, { role: "user", text: q }]);
+    const history = messages.slice(-8).map((message) => ({
+      role: message.role,
+      content: message.text,
+    }));
+
+    setMessages((current) => [...current, { role: "user", text: q }]);
     setInput("");
     setBusy(true);
 
     try {
-      const r = await fetch("/api/chat", {
+      const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: q }),
+        body: JSON.stringify({ message: q, history }),
       });
+      const data = await response.json();
 
-      const d = await r.json();
-
-      setMessages((m) => [
-        ...m,
+      setMessages((current) => [
+        ...current,
         {
           role: "assistant",
-          text:
-            d.reply ||
-            "Please contact our support team for further help.",
+          text: data.reply || "Please contact our support team for further help.",
         },
       ]);
     } catch {
-      setMessages((m) => [
-        ...m,
+      setMessages((current) => [
+        ...current,
         {
           role: "assistant",
-          text:
-            "Sorry, support is temporarily unavailable. Please use our contact page.",
+          text: "Sorry, support is temporarily unavailable. Please use our Contact page.",
         },
       ]);
     } finally {
@@ -73,46 +72,41 @@ export default function Chatbot() {
       </button>
 
       {open && (
-        <aside className="chat-panel">
+        <aside className="chat-panel" aria-label="Drip Plugz AI chat">
           <header>
             <div>
               <b>DRIP PLUGZ AI</b>
-              <small>Customer assistance</small>
+              <small>AI shopping assistant</small>
             </div>
-
-            <button
-              onClick={() => setOpen(false)}
-              aria-label="Close chat"
-            >
+            <button onClick={() => setOpen(false)} aria-label="Close chat">
               <X />
             </button>
           </header>
 
-          <div className="chat-messages">
-            {messages.map((m, i) => (
-              <p className={m.role} key={i}>
-                {m.text}
+          <div className="chat-messages" aria-live="polite">
+            {messages.map((message, index) => (
+              <p className={message.role} key={index}>
+                {message.text}
               </p>
             ))}
+            {busy && <p className="assistant">Thinking…</p>}
           </div>
 
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
+            onSubmit={(event) => {
+              event.preventDefault();
               void send();
             }}
           >
             <input
               value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask us anything..."
+              onChange={(event) => setInput(event.target.value)}
+              placeholder="Ask Drip Plugz AI..."
               aria-label="Message"
+              maxLength={1200}
+              disabled={busy}
             />
-
-            <button
-              disabled={busy || !input.trim()}
-              aria-label="Send"
-            >
+            <button disabled={busy || !input.trim()} aria-label="Send">
               <Send />
             </button>
           </form>
