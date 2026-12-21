@@ -1,3 +1,5 @@
+
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -61,23 +63,6 @@ model User {
   reviews        Review[]
   socialAccounts SocialAccount[]
   wishlistItems  WishlistItem[]
-  loginOtps      CustomerLoginOtp[]
-}
-
-model CustomerLoginOtp {
-  id          String    @id @default(cuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  email       String
-  codeHash    String
-  redirectTo  String
-  attempts    Int       @default(0)
-  expiresAt   DateTime
-  consumedAt  DateTime?
-  createdAt   DateTime  @default(now())
-
-  @@index([email, createdAt])
-  @@index([expiresAt])
 }
 
 model SocialAccount {
@@ -233,6 +218,7 @@ model SiteSetting {
   updatedAt DateTime @updatedAt
 }
 
+
 model WishlistItem {
   id        String   @id @default(cuid())
   userId    String
@@ -244,6 +230,7 @@ model WishlistItem {
   @@unique([userId, productId])
   @@index([userId, createdAt])
 }
+
 
 model AnalyticsEvent {
   id        String   @id @default(cuid())
