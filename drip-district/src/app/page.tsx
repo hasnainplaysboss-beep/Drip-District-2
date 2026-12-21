@@ -44,7 +44,9 @@ export default async function Home() {
         aria-label="Designer fashion campaign"
         style={{
           backgroundImage:
-            "linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.42) 48%, rgba(0,0,0,.08)), url('/images/image%206.jpeg')",
+            "linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.42) 48%, rgba(0,0,0,.08)), url('/images/image%206.jpeg'), url('https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=2200&q=90')",
+          backgroundSize: "cover, cover, cover",
+          backgroundRepeat: "no-repeat, no-repeat, no-repeat",
         }}
       />
 
