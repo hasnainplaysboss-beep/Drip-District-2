@@ -3,14 +3,16 @@ import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import LaunchModeControl from "./LaunchModeControl";
+import StoreThemeControl from "./StoreThemeControl";
 
 export const dynamic = "force-dynamic";
 
 export default async function Admin() {
   if (!(await isAdmin())) redirect("/admin/login");
-  const [setting, previewPassword] = await Promise.all([
+  const [setting, previewPassword, themeSetting] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { key: "storeComingSoon" }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: "storePreviewPasswordHash" }, select: { value: true } }),
+    prisma.siteSetting.findUnique({ where: { key: "storeTheme" }, select: { value: true } }),
   ]);
 
   return (
@@ -18,6 +20,7 @@ export default async function Admin() {
       <div className="eyebrow">DRIP DISTRICT / CONTROL</div>
       <h1 className="section-heading">ADMIN DASHBOARD</h1>
       <LaunchModeControl initialComingSoon={setting?.value !== "false"} hasPreviewPassword={Boolean(previewPassword?.value)} />
+      <StoreThemeControl initialTheme={themeSetting?.value ?? "default"} />
       <div className="admin-grid">
         <Link href="/admin/customers">CUSTOMERS</Link>
         <Link href="/admin/revenue">REVENUE</Link>

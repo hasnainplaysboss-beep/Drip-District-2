@@ -470,3 +470,28 @@
  .mobile-category-nav{display:flex;align-items:center;justify-content:space-around;gap:8px;min-height:42px;padding:0 3%;background:#080808;border-top:1px solid #222;border-bottom:1px solid #333}
  .mobile-category-nav a{flex:1;text-align:center;white-space:nowrap;font-size:10px;font-weight:800;letter-spacing:.045em;padding:13px 2px}
 }
+
+
+/* Seasonal storefront effects */
+.seasonal-effects{position:fixed;inset:0;z-index:55;pointer-events:none;overflow:hidden}
+.seasonal-particle{position:absolute;top:-8vh;opacity:.82;animation:seasonal-fall linear infinite;will-change:transform}
+@keyframes seasonal-fall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}10%{opacity:.9}90%{opacity:.85}100%{transform:translate3d(7vw,110vh,0) rotate(360deg);opacity:0}}
+.seasonal-christmas .seasonal-particle{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.65)}
+.seasonal-santa{position:absolute;top:105px;left:-220px;white-space:nowrap;font-size:clamp(30px,4vw,48px);filter:drop-shadow(0 3px 5px rgba(0,0,0,.5));animation:santa-glide 17s linear infinite}
+@keyframes santa-glide{0%{transform:translate3d(-10vw,0,0)}45%{transform:translate3d(55vw,-22px,0)}100%{transform:translate3d(125vw,8px,0)}}
+.seasonal-halloween .seasonal-particle{filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.seasonal-valentines .seasonal-particle{color:#ff789b;text-shadow:0 1px 5px rgba(0,0,0,.45)}
+.seasonal-easter .seasonal-particle{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.seasonal-summer .seasonal-particle{color:#ffe08a;text-shadow:0 1px 5px rgba(0,0,0,.5)}
+.seasonal-banner{position:absolute;top:112px;left:50%;transform:translateX(-50%);padding:10px 18px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.48);color:#fff;font-size:11px;font-weight:900;letter-spacing:.18em;white-space:nowrap}
+.seasonal-sun{position:absolute;right:5%;top:115px;font-size:44px;animation:seasonal-spin 24s linear infinite}
+@keyframes seasonal-spin{to{transform:rotate(360deg)}}
+.store-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.store-theme-option{min-height:145px;padding:16px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:7px;border:1px solid #555;background:#0b0b0b;color:#fff;cursor:pointer}
+.store-theme-option.selected{border:2px solid #fff;background:#191919}
+.store-theme-icon{font-size:25px}
+.store-theme-option strong{font-size:14px}
+.store-theme-option small{font-size:11px;line-height:1.5;color:#aaa}
+.store-theme-active{font-size:9px;font-weight:900;letter-spacing:.12em;color:#fff}
+@media(max-width:640px){.store-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.seasonal-santa{top:85px}.seasonal-banner{top:88px;font-size:9px;letter-spacing:.1em}.seasonal-sun{top:90px;font-size:34px}}
+@media(prefers-reduced-motion:reduce){.seasonal-particle,.seasonal-santa,.seasonal-sun{animation:none!important}.seasonal-particle{display:none}}

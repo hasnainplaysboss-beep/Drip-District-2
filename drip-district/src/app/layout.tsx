@@ -8,6 +8,7 @@ import Chatbot from "@/components/Chatbot";
 import WelcomeGate from "@/components/WelcomeGate";
 import ComingSoon from "@/components/ComingSoon";
 import AnalyticsConsent from "@/components/AnalyticsConsent";
+import StoreThemeEffects from "@/components/StoreThemeEffects";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { hasPreviewAccess } from "@/lib/preview-access";
 import { prisma } from "@/lib/prisma";
@@ -30,6 +31,13 @@ export default async function RootLayout({
     select: { value: true },
   });
   const comingSoonEnabled = (comingSoonSetting?.value ?? "true") === "true";
+  const themeSetting = await prisma.siteSetting.findUnique({
+    where: { key: "storeTheme" },
+    select: { value: true },
+  });
+  const storeTheme = ["default", "christmas", "halloween", "valentines", "easter", "summer"].includes(themeSetting?.value ?? "")
+    ? themeSetting!.value
+    : "default";
   const previewHash = await prisma.siteSetting.findUnique({
     where: { key: "storePreviewPasswordHash" },
     select: { value: true },
@@ -49,6 +57,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
+        <StoreThemeEffects theme={storeTheme} />
         <CartProvider>
           <WelcomeGate isLoggedIn={Boolean(session)} />
           <Header />

@@ -13,6 +13,19 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
+    if (typeof body.theme === "string") {
+      const allowedThemes = ["default", "christmas", "halloween", "valentines", "easter", "summer"];
+      if (!allowedThemes.includes(body.theme)) {
+        return NextResponse.json({ error: "Choose a valid storefront theme." }, { status: 400 });
+      }
+      await prisma.siteSetting.upsert({
+        where: { key: "storeTheme" },
+        create: { key: "storeTheme", value: body.theme },
+        update: { value: body.theme },
+      });
+      return NextResponse.json({ success: true, theme: body.theme });
+    }
+
     if (body.clearPreviewPassword === true) {
       await prisma.siteSetting.deleteMany({ where: { key: "storePreviewPasswordHash" } });
       return NextResponse.json({ success: true, hasPreviewPassword: false });
