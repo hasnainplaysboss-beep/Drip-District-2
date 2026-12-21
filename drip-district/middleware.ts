@@ -1,26 +1,34 @@
-
-
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+
+  // Pass the pathname to the root layout on every page request.
+  // Only protect admin routes with the admin session check.
+  if (!pathname.startsWith("/admin")) {
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+  }
 
   // Always allow the admin login page to load.
   if (
     pathname === "/admin/login" ||
     pathname.startsWith("/admin/login/")
   ) {
-    return NextResponse.next();
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
   }
 
   const token = request.cookies.get("dd_admin")?.value;
 
   if (!token) {
-    return NextResponse.redirect(
-      new URL("/admin/login", request.url)
-    );
+    return NextResponse.redirect(new URL("/admin/login", request.url));
   }
 
   try {
@@ -39,24 +47,23 @@ export async function middleware(request: NextRequest) {
     if (
       payload.role !== "ADMIN" ||
       typeof payload.email !== "string" ||
-      payload.email.trim().toLowerCase() !==
-        adminEmail.trim().toLowerCase()
+      payload.email.trim().toLowerCase() !== adminEmail.trim().toLowerCase()
     ) {
       throw new Error("Invalid admin session.");
     }
 
-    return NextResponse.next();
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
   } catch {
     const response = NextResponse.redirect(
       new URL("/admin/login", request.url)
     );
-
     response.cookies.delete("dd_admin");
-
     return response;
   }
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };
