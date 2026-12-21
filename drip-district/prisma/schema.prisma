@@ -135,6 +135,8 @@ model Order {
   cancelledAt                   DateTime?
   trackingNumber                String?
   trackingCarrier               String?
+  deliveredAt                   DateTime?
+  deliveredEmailSentAt          DateTime?
   createdAt                     DateTime            @default(now())
   paidAt                        DateTime?
   items                         OrderItem[]
