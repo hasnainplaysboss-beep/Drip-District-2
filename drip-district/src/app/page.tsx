@@ -44,9 +44,10 @@ export default async function Home() {
         className="hero"
         aria-label="Designer fashion campaign"
         style={{
-          backgroundImage: "url('/images/dripplugz-banner.jpg')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
+          backgroundImage:
+            "linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.42) 48%, rgba(0,0,0,.08)), url('/images/dripplugz-banner.jpg')",
+          backgroundSize: "cover, cover",
+          backgroundPosition: "center, center",
         }}
       />
 
