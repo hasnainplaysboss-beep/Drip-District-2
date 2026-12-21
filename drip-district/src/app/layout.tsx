@@ -19,11 +19,8 @@ export const metadata: Metadata = {
   description: "Shop the latest clothing, accessories and electronics at Drip Plugz.",
   alternates: { canonical: "/" },
   icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/favicon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/favicon.png", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/site.webmanifest",
   appleWebApp: {
