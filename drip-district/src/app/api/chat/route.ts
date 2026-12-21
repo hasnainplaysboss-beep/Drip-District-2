@@ -63,7 +63,7 @@ export async function POST(req: Request) {
             typeof (item as ChatMessage).content === "string"
         )
         .slice(-8)
-        .map((item) => ({ role: item.role, content: item.content.slice(0, 1200) }))
+        .map((item: ChatMessage) => ({ role: item.role, content: item.content.slice(0, 1200) }))
     : [];
 
   let products: Array<{
