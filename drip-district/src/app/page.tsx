@@ -45,8 +45,6 @@ export default async function Home() {
         style={{
           backgroundImage:
             "linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.42) 48%, rgba(0,0,0,.08)), url('/images/image%206.jpeg')",
-          backgroundSize: "cover, cover",
-          backgroundPosition: "center, center",
         }}
       />
 
