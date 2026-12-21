@@ -2,6 +2,14 @@
 
 import { useState } from "react";
 
+function toLocalDateTimeValue(value: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
 const themes = [
   { value: "none", label: "No theme — normal shop" },
   { value: "christmas", label: "Christmas — falling snow + Santa sleigh" },
@@ -20,7 +28,7 @@ const themes = [
   { value: "black-friday", label: "Black Friday — gold sparkle" },
 ];
 
-export default function LaunchModeControl({ initialComingSoon, hasPreviewPassword, initialTheme }: { initialComingSoon: boolean; hasPreviewPassword: boolean; initialTheme: string }) {
+export default function LaunchModeControl({ initialComingSoon, hasPreviewPassword, initialTheme, initialReleaseAt }: { initialComingSoon: boolean; hasPreviewPassword: boolean; initialTheme: string; initialReleaseAt: string | null }) {
   const [comingSoon, setComingSoon] = useState(initialComingSoon);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -30,6 +38,9 @@ export default function LaunchModeControl({ initialComingSoon, hasPreviewPasswor
   const [theme, setTheme] = useState(initialTheme);
   const [savingTheme, setSavingTheme] = useState(false);
   const [themeMessage, setThemeMessage] = useState("");
+  const [releaseAt, setReleaseAt] = useState(() => toLocalDateTimeValue(initialReleaseAt));
+  const [savingRelease, setSavingRelease] = useState(false);
+  const [releaseMessage, setReleaseMessage] = useState("");
 
   async function saveTheme(nextTheme: string) {
     setTheme(nextTheme);
@@ -69,6 +80,27 @@ export default function LaunchModeControl({ initialComingSoon, hasPreviewPasswor
       setError(err instanceof Error ? err.message : "Could not update the store mode.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveReleaseTime(clear = false) {
+    setSavingRelease(true);
+    setReleaseMessage("");
+    setError("");
+    try {
+      const response = await fetch("/api/admin/site-mode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ releaseAt: clear || !releaseAt ? null : new Date(releaseAt).toISOString() }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not save the release time.");
+      if (clear) setReleaseAt("");
+      setReleaseMessage(clear || !releaseAt ? "Countdown removed from the Coming Soon page." : "Release countdown saved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the release time.");
+    } finally {
+      setSavingRelease(false);
     }
   }
 
@@ -113,6 +145,17 @@ export default function LaunchModeControl({ initialComingSoon, hasPreviewPasswor
         </select>
         {savingTheme && <p className="muted" role="status">Saving theme...</p>}
         {themeMessage && <p style={{ color: "#a8e6b0", fontSize: "13px" }} role="status">{themeMessage}</p>}
+      </div>
+      <div style={{ borderTop: "1px solid #444", marginTop: "22px", paddingTop: "20px" }}>
+        <div className="eyebrow">RELEASE COUNTDOWN</div>
+        <h3 style={{ margin: "8px 0" }}>Set your launch date and time</h3>
+        <p className="muted" style={{ margin: "0 0 14px" }}>Visitors will see a live countdown on the Coming Soon page. The shop will not automatically launch when it reaches zero — switch Coming Soon off when you’re ready.</p>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+          <input aria-label="Release date and time" type="datetime-local" value={releaseAt} onChange={(event) => setReleaseAt(event.target.value)} style={{ flex: "1 1 230px", minWidth: 0, padding: "13px", color: "#111", background: "#fff", border: "1px solid #777" }} />
+          <button type="button" onClick={() => void saveReleaseTime()} disabled={savingRelease || !releaseAt} style={{ padding: "13px 16px", background: "#fff", color: "#000", border: 0, fontWeight: 800, cursor: savingRelease ? "wait" : "pointer", opacity: savingRelease || !releaseAt ? .5 : 1 }}>{savingRelease ? "SAVING..." : "SAVE COUNTDOWN"}</button>
+          <button type="button" onClick={() => void saveReleaseTime(true)} disabled={savingRelease || !initialReleaseAt && !releaseAt} style={{ padding: "13px 16px", background: "transparent", color: "#bbb", border: "1px solid #555", fontWeight: 700, cursor: savingRelease ? "wait" : "pointer", opacity: savingRelease || !initialReleaseAt && !releaseAt ? .5 : 1 }}>REMOVE</button>
+        </div>
+        {releaseMessage && <p className="muted" role="status">{releaseMessage}</p>}
       </div>
       <div style={{ borderTop: "1px solid #444", marginTop: "22px", paddingTop: "20px" }}>
         <div className="eyebrow">PRIVATE SHOP PREVIEW</div>

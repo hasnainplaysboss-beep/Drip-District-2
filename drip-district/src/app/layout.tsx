@@ -26,10 +26,11 @@ export default async function RootLayout({
   const requestHeaders = await headers();
   const pathname = requestHeaders.get("x-pathname") || "/";
   const isAdminRoute = pathname.startsWith("/admin");
-  const [comingSoonSetting, previewHash, seasonalSetting] = await Promise.all([
+  const [comingSoonSetting, previewHash, seasonalSetting, releaseSetting] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { key: "storeComingSoon" }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: "storePreviewPasswordHash" }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: "storeSeasonalTheme" }, select: { value: true } }),
+    prisma.siteSetting.findUnique({ where: { key: "storeReleaseAt" }, select: { value: true } }),
   ]);
   const comingSoonEnabled = (comingSoonSetting?.value ?? "true") === "true";
   const previewToken = (await cookies()).get("dd_preview_access")?.value;
@@ -38,7 +39,7 @@ export default async function RootLayout({
   if (comingSoonEnabled && !isAdminRoute && !hasAccess) {
     return (
       <html lang="en">
-        <body><ComingSoon /></body>
+        <body><ComingSoon releaseAt={releaseSetting?.value ?? null} /></body>
       </html>
     );
   }

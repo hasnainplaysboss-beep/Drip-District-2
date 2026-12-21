@@ -31,6 +31,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, seasonalTheme: body.seasonalTheme });
     }
 
+    if (Object.prototype.hasOwnProperty.call(body, "releaseAt")) {
+      if (body.releaseAt === null || body.releaseAt === "") {
+        await prisma.siteSetting.deleteMany({ where: { key: "storeReleaseAt" } });
+        return NextResponse.json({ success: true, releaseAt: null });
+      }
+      if (typeof body.releaseAt !== "string" || !Number.isFinite(Date.parse(body.releaseAt))) {
+        return NextResponse.json({ error: "Enter a valid release date and time." }, { status: 400 });
+      }
+      const releaseAt = new Date(body.releaseAt).toISOString();
+      await prisma.siteSetting.upsert({
+        where: { key: "storeReleaseAt" },
+        create: { key: "storeReleaseAt", value: releaseAt },
+        update: { value: releaseAt },
+      });
+      return NextResponse.json({ success: true, releaseAt });
+    }
+
     if (body.clearPreviewPassword === true) {
       await prisma.siteSetting.deleteMany({ where: { key: "storePreviewPasswordHash" } });
       return NextResponse.json({ success: true, hasPreviewPassword: false });
