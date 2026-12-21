@@ -1,0 +1,17 @@
+{
+  "name": "Drip Plugz",
+  "short_name": "Drip Plugz",
+  "description": "Designer clothing, electronics and accessories.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
