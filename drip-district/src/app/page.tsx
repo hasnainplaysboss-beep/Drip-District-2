@@ -1,7 +1,6 @@
 
 
 
-
 import Link from "next/link";
 import { categories } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
@@ -45,7 +44,7 @@ export default async function Home() {
         aria-label="Designer fashion campaign"
         style={{
           backgroundImage:
-            "linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.42) 48%, rgba(0,0,0,.08)), url('/images/dripplugz-banner.jpg')",
+            "linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.42) 48%, rgba(0,0,0,.08)), url('/images/image%206.jpeg')",
           backgroundSize: "cover, cover",
           backgroundPosition: "center, center",
         }}
