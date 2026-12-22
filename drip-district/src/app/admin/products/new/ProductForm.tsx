@@ -38,6 +38,9 @@ type SelectedImage = {
   preview: string;
   cropTransform?: string;
   cropPosition?: { x: number; y: number; zoom: number };
+  uploadStatus: "uploading" | "uploaded" | "failed";
+  uploadedUrl?: string;
+  uploadError?: string;
 };
 
 function applyCloudinaryCrop(url: string, transform?: string) {
@@ -260,6 +263,70 @@ export default function ProductForm({
 
   const isEditing = Boolean(initialProduct);
 
+  async function uploadPreparedImages(images: SelectedImage[]) {
+    if (!images.length) return;
+    setSelectedImages((current) => current.map((image) =>
+      images.some((pending) => pending.id === image.id)
+        ? { ...image, uploadStatus: "uploading", uploadError: undefined }
+        : image
+    ));
+
+    try {
+      const signatureResponse = await fetch("/api/admin/products/upload-signature", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const signature = await signatureResponse.json();
+      if (!signatureResponse.ok || !signature.signature || !signature.cloudName || !signature.apiKey) {
+        throw new Error(signature.error || "Could not prepare secure image uploads.");
+      }
+
+      let completed = 0;
+      const results = await Promise.all(images.map(async (image) => {
+        try {
+          const imageForm = new FormData();
+          imageForm.append("file", image.file);
+          imageForm.append("api_key", signature.apiKey);
+          imageForm.append("timestamp", String(signature.timestamp));
+          imageForm.append("folder", signature.folder);
+          imageForm.append("signature", signature.signature);
+          const uploadResponse = await fetch(
+            `https://api.cloudinary.com/v1_1/${signature.cloudName}/image/upload`,
+            { method: "POST", body: imageForm }
+          );
+          const uploadResult = await uploadResponse.json();
+          if (!uploadResponse.ok || !uploadResult.secure_url) {
+            throw new Error(uploadResult.error?.message || "Cloudinary could not upload this photo.");
+          }
+          completed += 1;
+          setSelectedImages((current) => current.map((item) => item.id === image.id
+            ? { ...item, uploadStatus: "uploaded", uploadedUrl: uploadResult.secure_url, uploadError: undefined }
+            : item
+          ));
+          setMessage(`Uploading photos... ${completed} of ${images.length} in this batch`);
+          return true;
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : "Upload failed. Try again.";
+          setSelectedImages((current) => current.map((item) => item.id === image.id
+            ? { ...item, uploadStatus: "failed", uploadError: errorMessage }
+            : item
+          ));
+          return false;
+        }
+      }));
+      if (results.every(Boolean)) setMessage("");
+      else setMessage("Some photos failed to upload. Use RETRY UPLOAD on those photos before saving.");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Could not prepare secure image uploads.";
+      setSelectedImages((current) => current.map((image) => images.some((item) => item.id === image.id)
+        ? { ...image, uploadStatus: "failed", uploadError: errorMessage }
+        : image
+      ));
+      setMessage(errorMessage);
+    }
+  }
+
   async function processImageFiles(files: File[]) {
     if (!files.length) return;
 
@@ -275,13 +342,18 @@ export default function ProductForm({
     }
 
     try {
-      // Prepare two images at a time to improve throughput without a large
-      // memory spike when a big batch is selected.
-      for (let start = 0; start < files.length; start += 2) {
-        const batch = files.slice(start, start + 2);
+      // Prepare and upload in parallel batches. Each batch starts uploading as
+      // soon as compression finishes; saving the product is no longer involved.
+      for (let start = 0; start < files.length; start += 5) {
+        const batch = files.slice(start, start + 5);
         const prepared = await Promise.all(batch.map(async (originalFile) => {
           const file = await compressImage(originalFile);
-          return { id: crypto.randomUUID(), file, preview: URL.createObjectURL(file) } satisfies SelectedImage;
+          return {
+            id: crypto.randomUUID(),
+            file,
+            preview: URL.createObjectURL(file),
+            uploadStatus: "uploading" as const,
+          } satisfies SelectedImage;
         }));
         setSelectedImages((current) => [...current, ...prepared]);
         setImageColourByPhotoId((current) => ({
@@ -289,9 +361,9 @@ export default function ProductForm({
           ...Object.fromEntries(prepared.map((image) => [`new:${image.id}`, ""])),
         }));
         setPhotoOrder((current) => [...current, ...prepared.map((image) => `new:${image.id}`)]);
-        setMessage(`Preparing photos... ${Math.min(start + batch.length, files.length)} of ${files.length}`);
+        setMessage(`Photos prepared. Starting upload for ${Math.min(start + batch.length, files.length)} of ${files.length}...`);
+        await uploadPreparedImages(prepared);
       }
-      setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not prepare those photos. Please try again.");
     }
@@ -589,57 +661,17 @@ export default function ProductForm({
         .map((photoId) => photoId.slice("existing:".length))
         .filter((url) => existingImages.includes(url));
 
+      const unfinishedImages = orderedNewImages.filter((image) => image.uploadStatus !== "uploaded" || !image.uploadedUrl);
+      if (unfinishedImages.length) {
+        throw new Error(`${unfinishedImages.length} photo(s) are still uploading or failed. Wait for uploads to finish or retry failed photos before saving.`);
+      }
+
       orderedExistingImages.forEach((url) => form.append("existingImages", url));
       const uploadedUrlsByPhotoId = new Map<string, string>();
-
-      let completedUploads = 0;
-      if (orderedNewImages.length > 0) {
-        // Request one short-lived signature, then send image bytes directly to
-        // Cloudinary. This keeps large uploads out of Vercel's request body and
-        // function-duration limits while retaining the existing admin checks.
-        const signatureResponse = await fetch("/api/admin/products/upload-signature", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({}),
-        });
-        const signature = await signatureResponse.json();
-        if (!signatureResponse.ok || !signature.signature || !signature.cloudName || !signature.apiKey) {
-          throw new Error(signature.error || "Could not prepare secure image uploads.");
-        }
-
-        // A small queue keeps the connection busy without overwhelming the
-        // browser or a slower connection. Promise.all preserves batch order.
-        const concurrency = 5;
-        for (let start = 0; start < orderedNewImages.length; start += concurrency) {
-          const batch = orderedNewImages.slice(start, start + concurrency);
-          const uploadedBatch = await Promise.all(batch.map(async (image, batchIndex) => {
-            const imageForm = new FormData();
-            imageForm.append("file", image.file);
-            imageForm.append("api_key", signature.apiKey);
-            imageForm.append("timestamp", String(signature.timestamp));
-            imageForm.append("folder", signature.folder);
-            imageForm.append("signature", signature.signature);
-
-            const uploadResponse = await fetch(
-              `https://api.cloudinary.com/v1_1/${signature.cloudName}/image/upload`,
-              { method: "POST", body: imageForm }
-            );
-            const uploadResult = await uploadResponse.json();
-            if (!uploadResponse.ok || !uploadResult.secure_url) {
-              throw new Error(uploadResult.error?.message || `Could not upload photo ${start + batchIndex + 1}.`);
-            }
-            return {
-              photoId: `new:${image.id}`,
-              url: applyCloudinaryCrop(uploadResult.secure_url, image.cropTransform),
-            };
-          }));
-          for (const uploaded of uploadedBatch) {
-            uploadedUrlsByPhotoId.set(uploaded.photoId, uploaded.url);
-            form.append("uploadedImageUrls", uploaded.url);
-          }
-          completedUploads += uploadedBatch.length;
-          setMessage(`Uploading photos... ${completedUploads} of ${orderedNewImages.length}`);
-        }
+      for (const image of orderedNewImages) {
+        const uploadedUrl = applyCloudinaryCrop(image.uploadedUrl!, image.cropTransform);
+        uploadedUrlsByPhotoId.set(`new:${image.id}`, uploadedUrl);
+        form.append("uploadedImageUrls", uploadedUrl);
       }
 
       for (const photoId of photoOrder) {
@@ -796,7 +828,7 @@ export default function ProductForm({
         >
           <strong>DROP FILES IN HERE</strong>
           <span>Drag pictures from Downloads on your Mac and drop them inside this box.</span>
-          <span className="muted">Add as many product photos as you need. Images are added to this product when you save.</span>
+          <span className="muted">Photos start uploading automatically as soon as they are prepared. Save the product after uploads finish.</span>
         </div>
 
         <p className="muted">
@@ -869,6 +901,11 @@ export default function ProductForm({
                       }}
                     />
                     <strong>{index === 0 ? "MAIN PHOTO" : `PHOTO ${index + 1}`}</strong>
+                    {selected && (
+                      <small role="status" style={{ color: selected.uploadStatus === "uploaded" ? "#16723b" : selected.uploadStatus === "failed" ? "#b42318" : "#555", fontWeight: 700 }}>
+                        {selected.uploadStatus === "uploaded" ? "UPLOADED" : selected.uploadStatus === "failed" ? `UPLOAD FAILED: ${selected.uploadError || "Try again"}` : "UPLOADING..."}
+                      </small>
+                    )}
                     <label style={{ display: "grid", gap: "5px", fontSize: "13px", fontWeight: 600 }}>
                       PHOTO COLOUR
                       <select
@@ -911,6 +948,11 @@ export default function ProductForm({
                     >
                       CROP PHOTO
                     </button>
+                    {selected?.uploadStatus === "failed" && (
+                      <button type="button" onClick={() => uploadPreparedImages([selected])} style={{ width: "100%", padding: "10px" }}>
+                        RETRY UPLOAD
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => isExisting ? removeExistingImage(existingUrl) : selected && removeSelectedImage(selected.id)}
@@ -1251,7 +1293,7 @@ export default function ProductForm({
 
       <button
         type="submit"
-        disabled={saving}
+        disabled={saving || selectedImages.some((image) => image.uploadStatus === "uploading")}
         style={{
           padding: "19px",
           background: "#111",
@@ -1260,10 +1302,12 @@ export default function ProductForm({
           fontWeight: "bold",
           letterSpacing: "1px",
           fontSize: "16px",
-          opacity: saving ? 0.6 : 1,
+          opacity: saving || selectedImages.some((image) => image.uploadStatus === "uploading") ? 0.6 : 1,
         }}
       >
-        {saving
+        {selectedImages.some((image) => image.uploadStatus === "uploading")
+          ? "UPLOADING PHOTOS..."
+          : saving
           ? "SAVING PRODUCT..."
           : isEditing
             ? "UPDATE PRODUCT"
