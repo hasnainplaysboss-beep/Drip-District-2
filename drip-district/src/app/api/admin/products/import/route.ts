@@ -68,15 +68,10 @@ export async function POST(request: Request) {
     const title = String(structured.name || meta(html, "og:title") || meta(html, "twitter:title") || "");
     const description = String(structured.description || meta(html, "og:description") || meta(html, "description") || "");
     const imagesRaw = structured.image;
-    const imageMatches = Array.from(
-      html.matchAll(/https?:\\/\\/[^"'\\s<>]+?\\.(?:jpg|jpeg|png|webp)(?:\\?[^"'\\s<>]*)?/gi),
-      (match) => match[0].replace(/\\\//g, "/"),
-    );
     const images = [...new Set([
       ...(Array.isArray(imagesRaw) ? imagesRaw : imagesRaw ? [imagesRaw] : []),
       meta(html, "og:image"),
-      ...imageMatches,
-    ].map(String).filter((image) => /^https:\\/\\//i.test(image) && !/\\.svg(?:$|\\?)/i.test(image)))].slice(0, 20);
+    ].map(String).filter((image) => image.startsWith("https://") && !image.toLowerCase().includes(".svg")))].slice(0, 20);
     const text = decodeHtml(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").slice(0, 12000);
 
     let ai: { category?: string; sizes?: string[]; colours?: string[]; description?: string; title?: string } = {};
@@ -106,12 +101,15 @@ export async function POST(request: Request) {
       } catch { /* return the page metadata if AI enrichment is unavailable */ }
     }
     const finalTitle = String(ai.title || title).trim();
+    const allowedCategories = ["Mens Clothing", "Womens Clothing", "Electronics", "Mens Accessories", "Womens Accessories", "Mens Footwear", "Womens Footwear"];
+    const aiCategory = String(ai.category || "Mens Clothing");
+    const finalCategory = allowedCategories.includes(aiCategory) ? aiCategory : "Mens Clothing";
     if (!finalTitle) return NextResponse.json({ error: "No product title or readable product data was found. This supplier page may require a logged-in browser." }, { status: 422 });
     return NextResponse.json({
       product: {
         title: finalTitle,
         description: String(ai.description || description || text.slice(0, 700)).trim(),
-        category: String(ai.category || "Mens Clothing"),
+        category: finalCategory,
         sizes: Array.isArray(ai.sizes) ? ai.sizes.filter((x): x is string => typeof x === "string").slice(0, 40) : [],
         colours: Array.isArray(ai.colours) ? ai.colours.filter((x): x is string => typeof x === "string").slice(0, 40) : [],
         images,
