@@ -22,7 +22,7 @@ export default function ImporterPage() {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<ImportedProduct | null>(null);
+  const [result, setResult] = useState<ImportedProduct | null>(null);\n  const [category, setCategory] = useState("Mens Clothing");\n  const [price, setPrice] = useState("35");\n  const [stock, setStock] = useState("0");\n  const [savingDraft, setSavingDraft] = useState(false);\n  const [draftMessage, setDraftMessage] = useState("");
 
   async function analyse() {
     setError("");
@@ -36,7 +36,7 @@ export default function ImporterPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not read this product page.");
-      setResult(data.product);
+      setResult(data.product);\n      setCategory(data.product.category);\n      setDraftMessage("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed. Try again.");
     } finally {
@@ -62,13 +62,25 @@ export default function ImporterPage() {
       {result && (
         <div style={{ marginTop: 28, border: "1px solid #888", padding: 20, display: "grid", gap: 14 }}>
           <h2>{result.title}</h2>
-          <p><strong>Suggested category:</strong> {result.category}</p>
+          <label style={{ display: "grid", gap: 8 }}>Product category
+            <select value={category} onChange={(e) => setCategory(e.target.value)} style={fieldStyle}>
+              {["Mens Clothing", "Womens Clothing", "Electronics", "Mens Accessories", "Womens Accessories", "Mens Footwear", "Womens Footwear"].map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
           <p>{result.description}</p>
-          <p><strong>Sizes:</strong> {result.sizes.join(", ") || "Not detected — check supplier listing"}</p>
-          <p><strong>Colours:</strong> {result.colours.join(", ") || "Not detected — check supplier listing"}</p>
-          <p><strong>Photos found:</strong> {result.images.length}</p>
+          <p><strong>Detected sizes:</strong> {result.sizes.join(", ") || "Not detected — check supplier listing"}</p>
+          <p><strong>Detected colours:</strong> {result.colours.join(", ") || "Not detected — check supplier listing"}</p>
+          <label style={{ display: "grid", gap: 8 }}>Your selling price (£)
+            <input type="number" min="0.01" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} style={fieldStyle} />
+          </label>
+          <label style={{ display: "grid", gap: 8 }}>Stock per variant
+            <input type="number" min="0" step="1" value={stock} onChange={(e) => setStock(e.target.value)} style={fieldStyle} />
+          </label>
+          <p><strong>Supplier photos found:</strong> {result.images.length} (not yet copied into your product gallery)</p>
           {result.notes.map((note) => <p key={note} className="muted">{note}</p>)}
-          <p className="muted">This first pass analyses supplier page data only. It does not create or publish a product, generate replacement studio images, or guess missing options. Review the details before using them.</p>
+          <p className="muted">Saving creates a hidden draft with detected options and your price/stock. Supplier photos still need to be added in the product editor before publishing.</p>
+          {draftMessage && <p role="status">{draftMessage}</p>}
+          <button type="button" className="outline-button" disabled={savingDraft} onClick={saveDraft}>{savingDraft ? "SAVING DRAFT..." : "SAVE AS DRAFT"}</button>
           <button type="button" className="outline-button" onClick={() => navigator.clipboard.writeText(JSON.stringify(result, null, 2))}>COPY IMPORT DETAILS</button>
         </div>
       )}
