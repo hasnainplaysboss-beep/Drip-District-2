@@ -67,7 +67,7 @@ export default async function RootLayout({
         <CartProvider>
           <SeasonalEffects theme={seasonalSetting?.value ?? "none"} />
           {noticeEnabledSetting?.value === "true" && noticeMessageSetting?.value?.trim() ? <StoreNotice message={noticeMessageSetting.value} /> : null}
-          <Header />
+          <Header isLoggedIn={Boolean(session)} />
           <main>{children}</main>
           <Footer />
           <AnalyticsConsent />
