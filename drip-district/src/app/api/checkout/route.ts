@@ -17,10 +17,11 @@ async function generateOrderNumber() {
 
 export async function POST(req: Request) {
   try {
+    const customer = await getCustomerSession();
+    if (!customer) return NextResponse.json({ error: "Please log in or create an account before checkout." }, { status: 401 });
     if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not configured." }, { status: 503 });
     const body = await req.json();
-    const customer = await getCustomerSession();
-    const email = customer ? customer.email : String(body.email || "").trim().toLowerCase();
+    const email = customer.email;
     const items = body.items;
     const deliveryOption = body.deliveryOption;
     const visitorId = typeof body.visitorId === "string" && body.visitorId.length <= 100 ? body.visitorId : null;
