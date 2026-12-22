@@ -60,7 +60,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         </form>
 
         <p className="auth-footer">
-          Already have an account? <Link href="/login">Sign in</Link>
+          Already have an account? <Link href={`/login?redirect=${encodeURIComponent(redirectTo)}`}>Sign in</Link>
         </p>
       </div>
     </main>
