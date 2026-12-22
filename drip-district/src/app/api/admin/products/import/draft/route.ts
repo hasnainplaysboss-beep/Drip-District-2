@@ -15,8 +15,16 @@ export async function POST(request: Request) {
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const category = typeof body.category === "string" ? body.category : "";
-    const sizes = Array.isArray(body.sizes) ? [...new Set(body.sizes.filter((x: unknown): x is string => typeof x === "string" && Boolean(x.trim())).map((x: string) => x.trim()))].slice(0, 30) : [];
-    const colours = Array.isArray(body.colours) ? [...new Set(body.colours.filter((x: unknown): x is string => typeof x === "string" && Boolean(x.trim())).map((x: string) => x.trim()))].slice(0, 30) : [];
+    const cleanStringList = (value: unknown): string[] => {
+      if (!Array.isArray(value)) return [];
+      const unique = new Set<string>();
+      for (const item of value) {
+        if (typeof item === "string" && item.trim()) unique.add(item.trim());
+      }
+      return Array.from(unique).slice(0, 30);
+    };
+    const sizes: string[] = cleanStringList(body.sizes);
+    const colours: string[] = cleanStringList(body.colours);
     const price = Number(body.price);
     const stock = Number(body.stock);
     if (!title || !description || !allowedCategories.includes(category)) return NextResponse.json({ error: "Complete the product name, description and category first." }, { status: 400 });
