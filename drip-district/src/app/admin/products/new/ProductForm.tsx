@@ -593,27 +593,53 @@ export default function ProductForm({
       const uploadedUrlsByPhotoId = new Map<string, string>();
 
       let completedUploads = 0;
-      for (let start = 0; start < orderedNewImages.length; start += 3) {
-        const batch = orderedNewImages.slice(start, start + 3);
-        const uploadedBatch = await Promise.all(batch.map(async (image, batchIndex) => {
-          const imageForm = new FormData();
-          imageForm.append("image", image.file);
-          const uploadResponse = await fetch("/api/admin/products/upload-image", {
-            method: "POST",
-            body: imageForm,
-          });
-          const uploadResult = await uploadResponse.json();
-          if (!uploadResponse.ok || !uploadResult.url) {
-            throw new Error(uploadResult.error || `Could not upload photo ${start + batchIndex + 1}.`);
-          }
-          return { photoId: `new:${image.id}`, url: applyCloudinaryCrop(uploadResult.url, image.cropTransform) };
-        }));
-        for (const uploaded of uploadedBatch) {
-          uploadedUrlsByPhotoId.set(uploaded.photoId, uploaded.url);
-          form.append("uploadedImageUrls", uploaded.url);
+      if (orderedNewImages.length > 0) {
+        // Request one short-lived signature, then send image bytes directly to
+        // Cloudinary. This keeps large uploads out of Vercel's request body and
+        // function-duration limits while retaining the existing admin checks.
+        const signatureResponse = await fetch("/api/admin/products/upload-signature", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        const signature = await signatureResponse.json();
+        if (!signatureResponse.ok || !signature.signature || !signature.cloudName || !signature.apiKey) {
+          throw new Error(signature.error || "Could not prepare secure image uploads.");
         }
-        completedUploads += uploadedBatch.length;
-        setMessage(`Uploading photos... ${completedUploads} of ${orderedNewImages.length}`);
+
+        // A small queue keeps the connection busy without overwhelming the
+        // browser or a slower connection. Promise.all preserves batch order.
+        const concurrency = 5;
+        for (let start = 0; start < orderedNewImages.length; start += concurrency) {
+          const batch = orderedNewImages.slice(start, start + concurrency);
+          const uploadedBatch = await Promise.all(batch.map(async (image, batchIndex) => {
+            const imageForm = new FormData();
+            imageForm.append("file", image.file);
+            imageForm.append("api_key", signature.apiKey);
+            imageForm.append("timestamp", String(signature.timestamp));
+            imageForm.append("folder", signature.folder);
+            imageForm.append("signature", signature.signature);
+
+            const uploadResponse = await fetch(
+              `https://api.cloudinary.com/v1_1/${signature.cloudName}/image/upload`,
+              { method: "POST", body: imageForm }
+            );
+            const uploadResult = await uploadResponse.json();
+            if (!uploadResponse.ok || !uploadResult.secure_url) {
+              throw new Error(uploadResult.error?.message || `Could not upload photo ${start + batchIndex + 1}.`);
+            }
+            return {
+              photoId: `new:${image.id}`,
+              url: applyCloudinaryCrop(uploadResult.secure_url, image.cropTransform),
+            };
+          }));
+          for (const uploaded of uploadedBatch) {
+            uploadedUrlsByPhotoId.set(uploaded.photoId, uploaded.url);
+            form.append("uploadedImageUrls", uploaded.url);
+          }
+          completedUploads += uploadedBatch.length;
+          setMessage(`Uploading photos... ${completedUploads} of ${orderedNewImages.length}`);
+        }
       }
 
       for (const photoId of photoOrder) {
