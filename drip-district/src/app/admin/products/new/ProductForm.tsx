@@ -94,10 +94,10 @@ function isSupportedImage(file: File) {
 
 async function compressImage(file: File): Promise<File> {
   const canvas = document.createElement("canvas");
-  let width = 0;
-  let height = 0;
   let bitmap: ImageBitmap | null = null;
   let objectUrl: string | null = null;
+  let width = 0;
+  let height = 0;
 
   try {
     try {
@@ -105,7 +105,6 @@ async function compressImage(file: File): Promise<File> {
       width = bitmap.width;
       height = bitmap.height;
     } catch {
-      // Safari and some JPEG variants need the HTML image decoder instead.
       objectUrl = URL.createObjectURL(file);
       const image = new Image();
       image.src = objectUrl;
@@ -115,18 +114,15 @@ async function compressImage(file: File): Promise<File> {
       });
       width = image.naturalWidth;
       height = image.naturalHeight;
-      const maxDimension = 1800;
-      const scale = Math.min(1, maxDimension / Math.max(width, height));
+      const scale = Math.min(1, 1600 / Math.max(width, height));
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Your browser could not prepare this image.");
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
     }
-
     if (bitmap) {
-      const maxDimension = 1800;
-      const scale = Math.min(1, maxDimension / Math.max(width, height));
+      const scale = Math.min(1, 1600 / Math.max(width, height));
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
       const context = canvas.getContext("2d");
@@ -138,35 +134,29 @@ async function compressImage(file: File): Promise<File> {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
 
-  // Keep a clean source copy so each retry can reduce dimensions as well as quality.
-  const sourceCanvas = document.createElement("canvas");
-  sourceCanvas.width = canvas.width;
-  sourceCanvas.height = canvas.height;
-  const sourceContext = sourceCanvas.getContext("2d");
-  if (!sourceContext) throw new Error("Your browser could not prepare this image.");
-  sourceContext.drawImage(canvas, 0, 0);
-
   let blob: Blob | null = null;
-  const qualities = [0.82, 0.74, 0.66, 0.58, 0.50, 0.42, 0.34, 0.26, 0.20];
-  for (let attempt = 0; attempt < qualities.length; attempt++) {
-    const scale = Math.max(0.4, 1 - attempt * 0.075);
-    canvas.width = Math.max(1, Math.round(sourceCanvas.width * scale));
-    canvas.height = Math.max(1, Math.round(sourceCanvas.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Your browser could not prepare this image.");
-    context.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
-
+  for (let attempt = 0; attempt < 4; attempt++) {
     blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/webp", qualities[attempt])
+      canvas.toBlob(resolve, "image/webp", attempt === 0 ? 0.80 : 0.68)
     );
-    // Leave a little headroom below the server's 4MB upload limit.
     if (blob && blob.size <= 3.5 * 1024 * 1024) break;
+    if (attempt < 3) {
+      const nextWidth = Math.max(1, Math.round(canvas.width * 0.82));
+      const nextHeight = Math.max(1, Math.round(canvas.height * 0.82));
+      const resized = document.createElement("canvas");
+      resized.width = nextWidth;
+      resized.height = nextHeight;
+      const context = resized.getContext("2d");
+      if (!context) throw new Error("Your browser could not prepare this image.");
+      context.drawImage(canvas, 0, 0, nextWidth, nextHeight);
+      canvas.width = nextWidth;
+      canvas.height = nextHeight;
+      canvas.getContext("2d")?.drawImage(resized, 0, 0);
+    }
   }
-
   if (!blob || blob.size > 3.5 * 1024 * 1024) {
     throw new Error(`"${file.name}" could not be compressed enough to upload. Try a smaller or lower-resolution image.`);
   }
-
   const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
   return new File([blob], name, { type: "image/webp", lastModified: Date.now() });
 }
@@ -285,22 +275,21 @@ export default function ProductForm({
     }
 
     try {
-      // Process one at a time so selecting a large batch does not create
-      // many full-size canvases and previews in memory simultaneously.
-      for (const originalFile of files) {
-        const file = await compressImage(originalFile);
-        const image = await new Promise<SelectedImage>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve({ id: crypto.randomUUID(), file, preview: String(reader.result) });
-          reader.onerror = () => reject(new Error("Could not preview image."));
-          reader.readAsDataURL(file);
-        });
-        setSelectedImages((current) => [...current, image]);
+      // Prepare two images at a time to improve throughput without a large
+      // memory spike when a big batch is selected.
+      for (let start = 0; start < files.length; start += 2) {
+        const batch = files.slice(start, start + 2);
+        const prepared = await Promise.all(batch.map(async (originalFile) => {
+          const file = await compressImage(originalFile);
+          return { id: crypto.randomUUID(), file, preview: URL.createObjectURL(file) } satisfies SelectedImage;
+        }));
+        setSelectedImages((current) => [...current, ...prepared]);
         setImageColourByPhotoId((current) => ({
           ...current,
-          [`new:${image.id}`]: "",
+          ...Object.fromEntries(prepared.map((image) => [`new:${image.id}`, ""])),
         }));
-        setPhotoOrder((current) => [...current, `new:${image.id}`]);
+        setPhotoOrder((current) => [...current, ...prepared.map((image) => `new:${image.id}`)]);
+        setMessage(`Preparing photos... ${Math.min(start + batch.length, files.length)} of ${files.length}`);
       }
       setMessage("");
     } catch (error) {
@@ -347,6 +336,8 @@ export default function ProductForm({
   }
 
   function removeSelectedImage(id: string) {
+    const selected = selectedImages.find((image) => image.id === id);
+    if (selected?.preview.startsWith("blob:")) URL.revokeObjectURL(selected.preview);
     setImageColourByPhotoId((current) => {
       const next = { ...current };
       delete next[`new:${id}`];
@@ -601,26 +592,28 @@ export default function ProductForm({
       orderedExistingImages.forEach((url) => form.append("existingImages", url));
       const uploadedUrlsByPhotoId = new Map<string, string>();
 
-      for (let index = 0; index < orderedNewImages.length; index++) {
-        const image = orderedNewImages[index];
-        setMessage(`Uploading photo ${index + 1} of ${orderedNewImages.length}...`);
-
-        const imageForm = new FormData();
-        imageForm.append("image", image.file);
-
-        const uploadResponse = await fetch("/api/admin/products/upload-image", {
-          method: "POST",
-          body: imageForm,
-        });
-        const uploadResult = await uploadResponse.json();
-
-        if (!uploadResponse.ok || !uploadResult.url) {
-          throw new Error(uploadResult.error || `Could not upload photo ${index + 1}.`);
+      let completedUploads = 0;
+      for (let start = 0; start < orderedNewImages.length; start += 3) {
+        const batch = orderedNewImages.slice(start, start + 3);
+        const uploadedBatch = await Promise.all(batch.map(async (image, batchIndex) => {
+          const imageForm = new FormData();
+          imageForm.append("image", image.file);
+          const uploadResponse = await fetch("/api/admin/products/upload-image", {
+            method: "POST",
+            body: imageForm,
+          });
+          const uploadResult = await uploadResponse.json();
+          if (!uploadResponse.ok || !uploadResult.url) {
+            throw new Error(uploadResult.error || `Could not upload photo ${start + batchIndex + 1}.`);
+          }
+          return { photoId: `new:${image.id}`, url: applyCloudinaryCrop(uploadResult.url, image.cropTransform) };
+        }));
+        for (const uploaded of uploadedBatch) {
+          uploadedUrlsByPhotoId.set(uploaded.photoId, uploaded.url);
+          form.append("uploadedImageUrls", uploaded.url);
         }
-
-        const croppedUrl = applyCloudinaryCrop(uploadResult.url, image.cropTransform);
-        uploadedUrlsByPhotoId.set(`new:${image.id}`, croppedUrl);
-        form.append("uploadedImageUrls", croppedUrl);
+        completedUploads += uploadedBatch.length;
+        setMessage(`Uploading photos... ${completedUploads} of ${orderedNewImages.length}`);
       }
 
       for (const photoId of photoOrder) {
