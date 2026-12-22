@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 
-export default function SignupPage() {
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ redirect?: string }> }) {
+  const params = await searchParams;
+  const requestedRedirect = params.redirect || "/account";
+  const redirectTo = requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//") ? requestedRedirect : "/account";
   return (
     <main className="auth-container">
       <div className="auth-card">
@@ -14,6 +17,7 @@ export default function SignupPage() {
         <p>Create your account to get started.</p>
 
         <form action="/api/auth/signup" method="POST">
+          <input type="hidden" name="redirect" value={redirectTo} />
           <label htmlFor="name">Full name</label>
           <input
             id="name"
