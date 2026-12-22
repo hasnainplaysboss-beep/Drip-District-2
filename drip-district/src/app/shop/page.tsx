@@ -99,7 +99,7 @@ export default async function Shop({ searchParams }: ShopProps) {
     <>
       <div className="page-intro">
         <div className="eyebrow">DRIP PLUGZ</div>
-        <h1>{searchQuery ? `SEARCH RESULTS FOR “${searchQuery}”` : "SHOP ALL"}</h1>
+        <h1>{searchQuery ? `SEARCH RESULTS FOR “${searchQuery}”` : category === "all" ? "SHOP ALL" : category.toUpperCase()}</h1>
         <p>Discover the latest clothing, electronics and accessories.</p>
       </div>
 
