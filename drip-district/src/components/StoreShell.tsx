@@ -15,7 +15,7 @@ import {
 import { useCart } from "./cart/CartProvider";
 import { formatGBP } from "@/lib/money";
 
-export function Header() {
+export function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -229,6 +229,13 @@ export function Header() {
                   boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
                 }}
               >
+                {!isLoggedIn ? (
+                  <>
+                    <Link href="/signup" onClick={() => setAccountOpen(false)} style={dropdownLink}>Create Account</Link>
+                    <Link href="/login" onClick={() => setAccountOpen(false)} style={dropdownLink}>Login</Link>
+                  </>
+                ) : (
+                  <>
                 <Link
                   href="/account#account"
                   onClick={() => setAccountOpen(false)}
@@ -265,6 +272,8 @@ export function Header() {
                   <LogOut size={15} />
                   Sign Out
                 </button>
+                  </>
+                )}
               </div>
             )}
           </div>

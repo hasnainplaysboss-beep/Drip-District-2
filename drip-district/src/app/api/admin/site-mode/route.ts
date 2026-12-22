@@ -19,6 +19,15 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
+    if (Object.prototype.hasOwnProperty.call(body, "storeNotice")) {
+      const message = typeof body.storeNotice.message === "string" ? body.storeNotice.message.trim() : "";
+      const enabled = body.storeNotice.enabled === true;
+      if (message.length > 600) return NextResponse.json({ error: "Notices must be 600 characters or fewer." }, { status: 400 });
+      await prisma.siteSetting.upsert({ where: { key: "storeNoticeMessage" }, create: { key: "storeNoticeMessage", value: message }, update: { value: message } });
+      await prisma.siteSetting.upsert({ where: { key: "storeNoticeEnabled" }, create: { key: "storeNoticeEnabled", value: String(enabled) }, update: { value: String(enabled) } });
+      return NextResponse.json({ success: true, message, enabled });
+    }
+
     if (typeof body.seasonalTheme === "string") {
       if (!seasonalThemes.has(body.seasonalTheme)) {
         return NextResponse.json({ error: "That seasonal theme is not supported." }, { status: 400 });

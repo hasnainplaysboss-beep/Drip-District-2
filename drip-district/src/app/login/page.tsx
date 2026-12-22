@@ -9,6 +9,7 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string; redirect?: string }>;
 }) {
   const { error, redirect } = await searchParams;
+  const redirectTo = redirect && redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : "/account";
 
   let errorMessage = "";
 
@@ -37,7 +38,7 @@ export default async function LoginPage({
         )}
 
         <form action="/api/auth/login" method="POST">
-          <input type="hidden" name="redirect" value={redirect || "/account"} />
+          <input type="hidden" name="redirect" value={redirectTo} />
           <label htmlFor="email">Email address</label>
           <input
             id="email"
@@ -60,7 +61,7 @@ export default async function LoginPage({
         </form>
 
         <p className="auth-footer">
-          Don&apos;t have an account? <Link href="/signup">Create one</Link>
+          Don&apos;t have an account? <Link href={`/signup?redirect=${encodeURIComponent(redirectTo)}`}>Create one</Link>
         </p>
       </div>
     </main>

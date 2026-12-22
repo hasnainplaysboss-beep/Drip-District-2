@@ -1,11 +1,12 @@
 import "./auth-pages.css";
 import type { Metadata } from "next";
 import { headers, cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import "./globals.css";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { Header, Footer } from "@/components/StoreShell";
 import Chatbot from "@/components/Chatbot";
-import WelcomeGate from "@/components/WelcomeGate";
+import StoreNotice from "@/components/StoreNotice";
 import ComingSoon from "@/components/ComingSoon";
 import SeasonalEffects from "@/components/SeasonalEffects";
 import AnalyticsConsent from "@/components/AnalyticsConsent";
@@ -38,11 +39,13 @@ export default async function RootLayout({
   const requestHeaders = await headers();
   const pathname = requestHeaders.get("x-pathname") || "/";
   const isAdminRoute = pathname.startsWith("/admin");
-  const [comingSoonSetting, previewHash, seasonalSetting, releaseSetting] = await Promise.all([
+  const [comingSoonSetting, previewHash, seasonalSetting, releaseSetting, noticeMessageSetting, noticeEnabledSetting] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { key: "storeComingSoon" }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: "storePreviewPasswordHash" }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: "storeSeasonalTheme" }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: "storeReleaseAt" }, select: { value: true } }),
+    prisma.siteSetting.findUnique({ where: { key: "storeNoticeMessage" }, select: { value: true } }),
+    prisma.siteSetting.findUnique({ where: { key: "storeNoticeEnabled" }, select: { value: true } }),
   ]);
   const comingSoonEnabled = (comingSoonSetting?.value ?? "true") === "true";
   const previewToken = (await cookies()).get("dd_preview_access")?.value;
@@ -57,13 +60,14 @@ export default async function RootLayout({
   }
 
   const session = await getCustomerSession();
+  if (pathname === "/checkout" && !session) redirect("/login?redirect=%2Fcheckout");
   return (
     <html lang="en">
       <body>
         <CartProvider>
           <SeasonalEffects theme={seasonalSetting?.value ?? "none"} />
-          <WelcomeGate isLoggedIn={Boolean(session)} />
-          <Header />
+          {noticeEnabledSetting?.value === "true" && noticeMessageSetting?.value?.trim() ? <StoreNotice message={noticeMessageSetting.value} /> : null}
+          <Header isLoggedIn={Boolean(session)} />
           <main>{children}</main>
           <Footer />
           <AnalyticsConsent />

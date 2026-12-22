@@ -10,6 +10,8 @@ export async function POST(request: Request) {
     const formData = await request.formData();
 
     const name = String(formData.get("name") ?? "").trim();
+    const requestedRedirect = String(formData.get("redirect") ?? "/account");
+    const redirectTo = requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//") ? requestedRedirect : "/account";
 
     const email = String(formData.get("email") ?? "")
       .trim()
@@ -67,7 +69,7 @@ export async function POST(request: Request) {
     await createCustomerSession(user.id, user.email);
 
     return NextResponse.redirect(
-      new URL("/account", request.url),
+      new URL(redirectTo, request.url),
       303
     );
   } catch (error) {

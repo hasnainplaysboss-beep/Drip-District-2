@@ -28,7 +28,7 @@ const themes = [
   { value: "black-friday", label: "Black Friday — gold sparkle" },
 ];
 
-export default function LaunchModeControl({ initialComingSoon, hasPreviewPassword, initialTheme, initialReleaseAt }: { initialComingSoon: boolean; hasPreviewPassword: boolean; initialTheme: string; initialReleaseAt: string | null }) {
+export default function LaunchModeControl({ initialComingSoon, hasPreviewPassword, initialTheme, initialReleaseAt, initialNoticeMessage, initialNoticeEnabled }: { initialComingSoon: boolean; hasPreviewPassword: boolean; initialTheme: string; initialReleaseAt: string | null; initialNoticeMessage: string; initialNoticeEnabled: boolean }) {
   const [comingSoon, setComingSoon] = useState(initialComingSoon);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +41,21 @@ export default function LaunchModeControl({ initialComingSoon, hasPreviewPasswor
   const [releaseAt, setReleaseAt] = useState(() => toLocalDateTimeValue(initialReleaseAt));
   const [savingRelease, setSavingRelease] = useState(false);
   const [releaseMessage, setReleaseMessage] = useState("");
+  const [noticeMessage, setNoticeMessage] = useState(initialNoticeMessage);
+  const [noticeEnabled, setNoticeEnabled] = useState(initialNoticeEnabled);
+  const [savingNotice, setSavingNotice] = useState(false);
+  const [noticeStatus, setNoticeStatus] = useState("");
+
+  async function saveNotice() {
+    setSavingNotice(true); setNoticeStatus(""); setError("");
+    try {
+      const response = await fetch("/api/admin/site-mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storeNotice: { message: noticeMessage, enabled: noticeEnabled } }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not save the store notice.");
+      setNoticeStatus(noticeEnabled && noticeMessage.trim() ? "Notice is live across the storefront." : "Store notice is switched off.");
+    } catch (err) { setNoticeStatus(err instanceof Error ? err.message : "Could not save the store notice."); }
+    finally { setSavingNotice(false); }
+  }
 
   async function saveTheme(nextTheme: string) {
     setTheme(nextTheme);
@@ -135,6 +150,15 @@ export default function LaunchModeControl({ initialComingSoon, hasPreviewPasswor
         <button type="button" onClick={toggleMode} disabled={saving} style={{ border: "1px solid #fff", background: comingSoon ? "#fff" : "transparent", color: comingSoon ? "#000" : "#fff", padding: "13px 18px", fontWeight: 800, cursor: saving ? "wait" : "pointer", opacity: saving ? 0.6 : 1 }}>
           {saving ? "SAVING..." : comingSoon ? "LAUNCH SHOP" : "ENABLE COMING SOON"}
         </button>
+      </div>
+      <div style={{ borderTop: "1px solid #444", marginTop: "22px", paddingTop: "20px" }}>
+        <div className="eyebrow">STOREWIDE NOTICE</div>
+        <h3 style={{ margin: "8px 0" }}>Message shown when visitors open the shop</h3>
+        <p className="muted" style={{ margin: "0 0 14px" }}>Write an announcement, promotion or important update. Visitors see it in a pop-up when they first open the shop in a browser session.</p>
+        <textarea value={noticeMessage} onChange={(event) => setNoticeMessage(event.target.value)} maxLength={600} rows={4} placeholder="Write your store announcement..." style={{ width: "100%", maxWidth: "620px", display: "block", padding: "13px", color: "#111", background: "#fff", border: "1px solid #777", resize: "vertical" }} />
+        <label style={{ display: "flex", gap: "10px", alignItems: "center", margin: "14px 0" }}><input type="checkbox" checked={noticeEnabled} onChange={(event) => setNoticeEnabled(event.target.checked)} /> Show notice to visitors</label>
+        <button type="button" onClick={() => void saveNotice()} disabled={savingNotice || (noticeEnabled && !noticeMessage.trim())} style={{ padding: "12px 18px", background: "#fff", color: "#000", border: 0, fontWeight: 800, opacity: savingNotice || (noticeEnabled && !noticeMessage.trim()) ? .5 : 1 }}>{savingNotice ? "SAVING..." : "SAVE STORE NOTICE"}</button>
+        {noticeStatus && <p className="muted" role="status">{noticeStatus}</p>}
       </div>
       <div style={{ borderTop: "1px solid #444", marginTop: "22px", paddingTop: "20px" }}>
         <div className="eyebrow">SEASONAL STORE THEME</div>
