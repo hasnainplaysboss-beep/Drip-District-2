@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const combinations = (sizes.length ? sizes : [""]).flatMap((size) => (colours.length ? colours : [""]).map((colour) => ({ size: size || null, colour: colour || null, deliveryRegion: "UK" as const, pricePence: Math.round(price * 100), stock })));
     const product = await prisma.product.create({
       data: {
-        title, slug, category, description, images: [], imageColours: [],
+        title, slug, category, description, colours, sizes, images: [], imageColours: [],
         featured: false, active: false,
         variants: { create: combinations },
       },

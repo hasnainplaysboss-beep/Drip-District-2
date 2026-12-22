@@ -18,10 +18,10 @@ function decodeHtml(value: string) {
 }
 
 function meta(html: string, key: string) {
-  const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
   for (const tag of tags) {
-    const nameMatch = tag.match(/\\b(?:property|name)\\s*=\\s*["']([^"']+)["']/i);
-    const contentMatch = tag.match(/\\bcontent\\s*=\\s*["']([^"']*)["']/i);
+    const nameMatch = tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i);
+    const contentMatch = tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i);
     if (nameMatch?.[1].toLowerCase() === key.toLowerCase() && contentMatch) {
       return decodeHtml(contentMatch[1]);
     }
@@ -68,11 +68,15 @@ export async function POST(request: Request) {
     const title = String(structured.name || meta(html, "og:title") || meta(html, "twitter:title") || "");
     const description = String(structured.description || meta(html, "og:description") || meta(html, "description") || "");
     const imagesRaw = structured.image;
+    const imageMatches = Array.from(
+      html.matchAll(/https?:\\/\\/[^"'\\s<>]+?\\.(?:jpg|jpeg|png|webp)(?:\\?[^"'\\s<>]*)?/gi),
+      (match) => match[0].replace(/\\\//g, "/"),
+    );
     const images = [...new Set([
       ...(Array.isArray(imagesRaw) ? imagesRaw : imagesRaw ? [imagesRaw] : []),
       meta(html, "og:image"),
-      ...Array.from(html.matchAll(/https?:\\?\/\\?\/[^"'\\s<>]+?\.(?:jpg|jpeg|png|webp)(?:\\?[^"'\\s<>]*)?/gi), (m) => m[0].replace(/\\\//g, "/")),
-    ].map(String).filter((image) => /^https:\/\//i.test(image) && !/\.svg(?:$|\?)/i.test(image))].slice(0, 20));
+      ...imageMatches,
+    ].map(String).filter((image) => /^https:\\/\\//i.test(image) && !/\\.svg(?:$|\\?)/i.test(image)))].slice(0, 20);
     const text = decodeHtml(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").slice(0, 12000);
 
     let ai: { category?: string; sizes?: string[]; colours?: string[]; description?: string; title?: string } = {};
@@ -107,7 +111,7 @@ export async function POST(request: Request) {
       product: {
         title: finalTitle,
         description: String(ai.description || description || text.slice(0, 700)).trim(),
-        category: String(ai.category || "Needs category review"),
+        category: String(ai.category || "Mens Clothing"),
         sizes: Array.isArray(ai.sizes) ? ai.sizes.filter((x): x is string => typeof x === "string").slice(0, 40) : [],
         colours: Array.isArray(ai.colours) ? ai.colours.filter((x): x is string => typeof x === "string").slice(0, 40) : [],
         images,

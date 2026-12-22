@@ -22,7 +22,12 @@ export default function ImporterPage() {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<ImportedProduct | null>(null);\n  const [category, setCategory] = useState("Mens Clothing");\n  const [price, setPrice] = useState("35");\n  const [stock, setStock] = useState("0");\n  const [savingDraft, setSavingDraft] = useState(false);\n  const [draftMessage, setDraftMessage] = useState("");
+  const [result, setResult] = useState<ImportedProduct | null>(null);
+  const [category, setCategory] = useState("Mens Clothing");
+  const [price, setPrice] = useState("35");
+  const [stock, setStock] = useState("0");
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftMessage, setDraftMessage] = useState("");
 
   async function analyse() {
     setError("");
@@ -36,11 +41,41 @@ export default function ImporterPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not read this product page.");
-      setResult(data.product);\n      setCategory(data.product.category);\n      setDraftMessage("");
+      setResult(data.product);
+      setCategory(data.product.category || "Mens Clothing");
+      setDraftMessage("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed. Try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function saveDraft() {
+    if (!result) return;
+    setSavingDraft(true);
+    setDraftMessage("");
+    try {
+      const response = await fetch("/api/admin/products/import/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: result.title,
+          description: result.description || result.title,
+          category,
+          sizes: result.sizes,
+          colours: result.colours,
+          price,
+          stock,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save draft.");
+      setDraftMessage("Draft saved. Open Products in admin to add photos and finish the listing.");
+    } catch (e) {
+      setDraftMessage(e instanceof Error ? e.message : "Could not save draft.");
+    } finally {
+      setSavingDraft(false);
     }
   }
 
