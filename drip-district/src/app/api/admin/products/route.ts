@@ -314,15 +314,24 @@ export async function POST(request: Request) {
         }
       }
 
-      return tx.product.findUnique({
-        where: { id: savedProduct.id },
-        include: { variants: true },
-      });
+      return savedProduct.id;
+    }, {
+      // Saving products can involve many variant writes; the default 5s
+      // interactive transaction limit is too short for larger variant sets.
+      maxWait: 10_000,
+      timeout: 20_000,
+    });
+
+    // Fetch the full product after commit so this read cannot run against an
+    // interactive transaction that has already expired.
+    const savedProduct = await prisma.product.findUnique({
+      where: { id: product },
+      include: { variants: true },
     });
 
     return NextResponse.json({
       success: true,
-      product,
+      product: savedProduct,
     });
   } catch (error) {
     console.error("PRODUCT SAVE ERROR:", error);
