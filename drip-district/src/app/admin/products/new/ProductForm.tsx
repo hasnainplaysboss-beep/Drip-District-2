@@ -610,6 +610,8 @@ export default function ProductForm({
 
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const saveAsDraft = submitter?.value === "draft";
     setMessage("");
 
     if (!title.trim() || !slug.trim() || !description.trim()) {
@@ -650,7 +652,7 @@ export default function ProductForm({
       form.append("category", category);
       form.append("description", description.trim());
       form.append("featured", String(featured));
-      form.append("active", String(active));
+      form.append("active", String(saveAsDraft ? false : active));
 
       const orderedNewImages = photoOrder
         .filter((photoId) => photoId.startsWith("new:"))
@@ -1291,28 +1293,14 @@ export default function ProductForm({
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={saving || selectedImages.some((image) => image.uploadStatus === "uploading")}
-        style={{
-          padding: "19px",
-          background: "#111",
-          color: "#fff",
-          border: 0,
-          fontWeight: "bold",
-          letterSpacing: "1px",
-          fontSize: "16px",
-          opacity: saving || selectedImages.some((image) => image.uploadStatus === "uploading") ? 0.6 : 1,
-        }}
-      >
-        {selectedImages.some((image) => image.uploadStatus === "uploading")
-          ? "UPLOADING PHOTOS..."
-          : saving
-          ? "SAVING PRODUCT..."
-          : isEditing
-            ? "UPDATE PRODUCT"
-            : "SAVE PRODUCT"}
-      </button>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <button type="submit" name="saveMode" value="draft" disabled={saving || selectedImages.some((image) => image.uploadStatus === "uploading")} style={{ padding: "19px", background: "transparent", color: "inherit", border: "1px solid currentColor", fontWeight: "bold", letterSpacing: "1px", fontSize: "16px" }}>
+          SAVE AS DRAFT
+        </button>
+        <button type="submit" name="saveMode" value="publish" disabled={saving || selectedImages.some((image) => image.uploadStatus === "uploading")} style={{ padding: "19px", background: "#111", color: "#fff", border: 0, fontWeight: "bold", letterSpacing: "1px", fontSize: "16px" }}>
+          {selectedImages.some((image) => image.uploadStatus === "uploading") ? "UPLOADING PHOTOS..." : saving ? "SAVING PRODUCT..." : isEditing ? "UPDATE PRODUCT" : "SAVE & PUBLISH"}
+        </button>
+      </div>
     </form>
   );
 }
