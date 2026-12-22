@@ -190,7 +190,7 @@ export default async function ProductsPage() {
                         borderBottom: "1px solid #333",
                       }}
                     >
-                      {product.active ? "ACTIVE" : "INACTIVE"}
+                      {product.active ? "PUBLISHED" : "DRAFT"}
                       {product.featured && (
                         <div style={{ fontSize: "11px", marginTop: "5px" }}>
                           FEATURED
