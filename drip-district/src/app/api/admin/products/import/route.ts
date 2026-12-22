@@ -18,14 +18,13 @@ function decodeHtml(value: string) {
 }
 
 function meta(html: string, key: string) {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const patterns = [
-    new RegExp('<meta[^>]+(?:property|name)=["\\']' + escaped + '["\\'][^>]+content=["\\']([^"\\']*)["\\'][^>]*>', "i"),
-    new RegExp('<meta[^>]+content=["\\']([^"\\']*)["\\'][^>]+(?:property|name)=["\\']' + escaped + '["\\'][^>]*>', "i"),
-  ];
-  for (const pattern of patterns) {
-    const match = html.match(pattern);
-    if (match) return decodeHtml(match[1]);
+  const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+  for (const tag of tags) {
+    const nameMatch = tag.match(/\\b(?:property|name)\\s*=\\s*["']([^"']+)["']/i);
+    const contentMatch = tag.match(/\\bcontent\\s*=\\s*["']([^"']*)["']/i);
+    if (nameMatch?.[1].toLowerCase() === key.toLowerCase() && contentMatch) {
+      return decodeHtml(contentMatch[1]);
+    }
   }
   return "";
 }
@@ -108,7 +107,7 @@ export async function POST(request: Request) {
       product: {
         title: finalTitle,
         description: String(ai.description || description || text.slice(0, 700)).trim(),
-        category: String(ai.category || "Mens Clothing"),
+        category: String(ai.category || "Needs category review"),
         sizes: Array.isArray(ai.sizes) ? ai.sizes.filter((x): x is string => typeof x === "string").slice(0, 40) : [],
         colours: Array.isArray(ai.colours) ? ai.colours.filter((x): x is string => typeof x === "string").slice(0, 40) : [],
         images,
