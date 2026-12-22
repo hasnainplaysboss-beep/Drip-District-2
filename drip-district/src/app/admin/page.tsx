@@ -25,6 +25,7 @@ export default async function Admin() {
         <Link href="/admin/revenue">REVENUE</Link>
         <Link href="/admin/orders">ORDERS</Link>
         <Link href="/admin/products">PRODUCTS</Link>
+        <Link href="/admin/importer">IMPORTER</Link>
         <Link href="/admin/reviews">REVIEWS</Link>
         <Link href="/admin/discounts">DISCOUNT CODES</Link>
         <Link href="/admin/inventory">LOW STOCK</Link>
