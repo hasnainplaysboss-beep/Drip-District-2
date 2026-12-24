@@ -31,19 +31,18 @@ export default async function Shop({ searchParams }: ShopProps) {
   const gender = params.gender === "men" ? "Mens " : params.gender === "women" ? "Womens " : "";
   const requestedPage = Math.max(1, Number.parseInt(params.page || "1", 10) || 1);
 
-  const where: Prisma.ProductWhereInput = {
-    active: true,
-    ...(category !== "all" ? { category: { equals: category, mode: "insensitive" } } : {}),
-    ...(gender ? { category: { startsWith: gender, mode: "insensitive" } } : {}),
-    ...(searchQuery
-      ? {
-          OR: [
-            { title: { contains: searchQuery, mode: "insensitive" } },
-            { category: { contains: searchQuery, mode: "insensitive" } },
-          ],
-        }
-      : {}),
-  };
+  const conditions: Prisma.ProductWhereInput[] = [{ active: true }];
+  if (category !== "all") conditions.push({ category: { equals: category, mode: "insensitive" } });
+  if (gender) conditions.push({ category: { startsWith: gender, mode: "insensitive" } });
+  if (searchQuery) {
+    conditions.push({
+      OR: [
+        { title: { contains: searchQuery, mode: "insensitive" } },
+        { category: { contains: searchQuery, mode: "insensitive" } },
+      ],
+    });
+  }
+  const where: Prisma.ProductWhereInput = { AND: conditions };
 
   const totalProducts = await prisma.product.count({ where });
   const totalPages = Math.max(1, Math.ceil(totalProducts / PAGE_SIZE));
