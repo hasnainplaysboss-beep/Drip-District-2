@@ -470,3 +470,46 @@
  .mobile-category-nav{display:flex;align-items:center;justify-content:space-around;gap:8px;min-height:42px;padding:0 3%;background:#080808;border-top:1px solid #222;border-bottom:1px solid #333}
  .mobile-category-nav a{flex:1;text-align:center;white-space:nowrap;font-size:10px;font-weight:800;letter-spacing:.045em;padding:13px 2px}
 }
+
+
+/* Load product card photos lazily and reveal them only after the browser has decoded them. */
+.product-image-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #171717;
+}
+.product-image-frame > .product-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  background: transparent;
+  transition: opacity .18s ease;
+}
+.product-image-frame > .product-image-pending {
+  opacity: 0;
+}
+.product-image-frame > .product-image-loaded {
+  opacity: 1;
+}
+.product-image-loading {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, #171717 25%, #242424 40%, #171717 55%);
+  background-size: 220% 100%;
+  animation: productImageShimmer 1.25s ease-in-out infinite;
+}
+.product-image-placeholder {
+  background: #171717;
+}
+@keyframes productImageShimmer {
+  to { background-position-x: -220%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-image-loading { animation: none; }
+  .product-image-frame > .product-image { transition: none; }
+}
