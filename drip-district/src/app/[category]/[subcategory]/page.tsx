@@ -15,7 +15,7 @@ const categories: Record<string, string> = {
   "mens-footwear": "Mens Footwear",
   "womens-footwear": "Womens Footwear",
 };
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 20;
 
 export default async function CategoryPage({
   params,
