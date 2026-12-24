@@ -21,7 +21,7 @@ type ShopProps = {
   }>;
 };
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 20;
 
 export default async function Shop({ searchParams }: ShopProps) {
   const params = await searchParams;
