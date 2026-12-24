@@ -5,6 +5,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatGBP } from "@/lib/money";
 import ShopFilters from "./ShopFilters";
+import ProductCardImage from "@/components/ProductCardImage";
 
 export const dynamic = "force-dynamic";
 
@@ -113,14 +114,7 @@ export default async function Shop({ searchParams }: ShopProps) {
               href={`/product/${p.slug}`}
               key={p.id}
             >
-              <div
-                className="product-image"
-                style={{
-                  backgroundImage: p.images[0]
-                    ? `url(${p.images[0]})`
-                    : undefined,
-                }}
-              />
+              <ProductCardImage src={p.images[0] ?? null} alt={p.title} />
 
               <h3>{p.title}</h3>
 
