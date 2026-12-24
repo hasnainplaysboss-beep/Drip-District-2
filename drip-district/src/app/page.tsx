@@ -5,6 +5,7 @@ import Link from "next/link";
 import { categories } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
 import { formatGBP } from "@/lib/money";
+import ProductCardImage from "@/components/ProductCardImage";
 
 export const dynamic = "force-dynamic";
 
@@ -140,14 +141,7 @@ export default async function Home() {
                   scrollSnapAlign: "start",
                 }}
               >
-                <div
-                  className="product-image"
-                  style={{
-                    backgroundImage: product.images[0]
-                      ? `url(${product.images[0]})`
-                      : undefined,
-                  }}
-                />
+                <ProductCardImage src={product.images[0] ?? null} alt={product.title} />
 
                 <h3>{product.title}</h3>
 
