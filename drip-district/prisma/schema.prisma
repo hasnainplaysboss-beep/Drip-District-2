@@ -97,6 +97,10 @@ model Product {
   variants      ProductVariant[]
   reviews       Review[]
   wishlistItems WishlistItem[]
+
+  @@index([active, createdAt])
+  @@index([active, featured, createdAt])
+  @@index([active, category, createdAt])
 }
 
 model ProductVariant {

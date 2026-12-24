@@ -10,22 +10,28 @@ function formatPrice(pence: number) {
   return `£${(pence / 100).toFixed(2)}`;
 }
 
-export default async function ProductsPage() {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   if (!(await isAdmin())) {
     redirect("/admin/login");
   }
 
+  const params = await searchParams;
+  const pageSize = 50;
+  const requestedPage = Math.max(1, Number.parseInt(params.page || "1", 10) || 1);
+  const totalProducts = await prisma.product.count();
+  const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
+  const currentPage = Math.min(requestedPage, totalPages);
   const products = await prisma.product.findMany({
-    include: {
+    select: {
+      id: true, title: true, slug: true, category: true, active: true, featured: true,
       variants: {
-        orderBy: {
-          pricePence: "asc",
-        },
+        select: { pricePence: true, stock: true },
+        orderBy: { pricePence: "asc" },
       },
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: { createdAt: "desc" },
+    skip: (currentPage - 1) * pageSize,
+    take: pageSize,
   });
 
   return (
@@ -53,7 +59,7 @@ export default async function ProductsPage() {
             Your catalogue
           </h2>
           <p className="muted">
-            {products.length} products in your database
+            {totalProducts} products in your database
           </p>
         </div>
 
@@ -212,6 +218,13 @@ export default async function ProductsPage() {
             </tbody>
           </table>
         </div>
+      )}
+      {totalPages > 1 && (
+        <nav aria-label="Admin product pages" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 18, marginTop: 28 }}>
+          {currentPage > 1 ? <Link href={currentPage === 2 ? "/admin/products" : "/admin/products?page=" + (currentPage - 1)}>← PREVIOUS</Link> : <span className="muted">← PREVIOUS</span>}
+          <span className="muted">PAGE {currentPage} OF {totalPages}</span>
+          {currentPage < totalPages ? <Link href={"/admin/products?page=" + (currentPage + 1)}>NEXT →</Link> : <span className="muted">NEXT →</span>}
+        </nav>
       )}
     </section>
   );

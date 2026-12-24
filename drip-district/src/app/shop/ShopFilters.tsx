@@ -15,6 +15,7 @@ export default function ShopFilters({
 
   function updateFilter(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
 
     if (value === "all" || value === "newest") {
       params.delete(key);
