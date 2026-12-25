@@ -1,7 +1,6 @@
 import "./auth-pages.css";
 import type { Metadata } from "next";
 import { headers, cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import "./globals.css";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { Header, Footer } from "@/components/StoreShell";
