@@ -60,7 +60,6 @@ export default async function RootLayout({
   }
 
   const session = await getCustomerSession();
-  if (pathname === "/checkout" && !session) redirect("/login?redirect=%2Fcheckout");
   return (
     <html lang="en">
       <body>
