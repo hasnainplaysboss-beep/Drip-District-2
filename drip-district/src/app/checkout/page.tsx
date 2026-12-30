@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatGBP } from "@/lib/money";
 
 type Region = "UK" | "CHINA" | "MIXED" | null;
 type DeliveryOption = "STANDARD" | "NEXT_DAY";
+
+declare global {
+  interface Window {
+    Stripe?: (key: string) => { initEmbeddedCheckout: (options: { fetchClientSecret: () => Promise<string> }) => Promise<{ mount: (selector: string) => void; destroy: () => void }> };
+  }
+}
 
 export default function Checkout() {
   const { items, replace } = useCart();
@@ -21,6 +27,9 @@ export default function Checkout() {
   const [discountMessage, setDiscountMessage] = useState("");
   const [discountBusy, setDiscountBusy] = useState(false);
   const [visitorId, setVisitorId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const [stripeError, setStripeError] = useState("");
+  const embeddedCheckoutRef = useRef<{ mount: (selector: string) => void; destroy: () => void } | null>(null);
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const freeStandardDelivery = subtotal >= 7500;
@@ -80,6 +89,32 @@ export default function Checkout() {
     if (visitorId) fetch("/api/analytics/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "CHECKOUT_STARTED", visitorId }) }).catch(() => {});
   }, [visitorId]);
 
+
+  useEffect(() => {
+    if (!clientSecret) return;
+    let cancelled = false;
+    let checkout: { mount: (selector: string) => void; destroy: () => void } | null = null;
+    async function mountEmbeddedCheckout() {
+      try {
+        if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) throw new Error("Card payments are not configured. Please contact the store.");
+        if (!window.Stripe) {
+          await new Promise<void>((resolve, reject) => {
+            const existing = document.querySelector<HTMLScriptElement>("script[data-stripe-js]");
+            if (existing) { existing.addEventListener("load", () => resolve(), { once: true }); existing.addEventListener("error", () => reject(new Error("Unable to load secure payment form.")), { once: true }); return; }
+            const script = document.createElement("script"); script.src = "https://js.stripe.com/v3/"; script.async = true; script.dataset.stripeJs = "true";
+            script.onload = () => resolve(); script.onerror = () => reject(new Error("Unable to load secure payment form.")); document.head.appendChild(script);
+          });
+        }
+        if (cancelled || !window.Stripe) return;
+        checkout = await window.Stripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY).initEmbeddedCheckout({ fetchClientSecret: async () => clientSecret });
+        if (!cancelled) { embeddedCheckoutRef.current = checkout; checkout.mount("#dripplugz-embedded-checkout"); }
+        else checkout.destroy();
+      } catch (error) { if (!cancelled) setStripeError(error instanceof Error ? error.message : "Unable to load payment form."); }
+    }
+    mountEmbeddedCheckout();
+    return () => { cancelled = true; checkout?.destroy(); embeddedCheckoutRef.current = null; };
+  }, [clientSecret]);
+
   async function applyDiscount() {
     setDiscountBusy(true); setDiscountMessage("");
     try {
@@ -105,8 +140,8 @@ export default function Checkout() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to start checkout.");
-      if (data.url) window.location.href = data.url;
-      else throw new Error("Checkout link was not returned.");
+      if (data.clientSecret) setClientSecret(data.clientSecret);
+      else throw new Error("Secure payment form could not be started.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Something went wrong."); setBusy(false); }
   }
 
@@ -138,7 +173,9 @@ export default function Checkout() {
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 20, fontWeight: "bold", borderTop: "1px solid #ccc", paddingTop: 16, marginTop: 16 }}><span>Total</span><span>{formatGBP(total)}</span></div>
       </div>}
       {message && <p style={{ color: "red", marginTop: 16 }}>{message}</p>}
-      <button onClick={pay} disabled={busy || loadingRegion || (!isUK && !isChina) || !items.length} style={{ width: "100%", marginTop: 24 }}>{busy ? "Redirecting..." : "Proceed to payment"}</button>
+      {!clientSecret && <button onClick={pay} disabled={busy || loadingRegion || (!isUK && !isChina) || !items.length} style={{ width: "100%", marginTop: 24 }}>{busy ? "Loading secure payment..." : "Proceed to payment"}</button>}
+      {stripeError && <p role="alert" style={{ color: "red", marginTop: 16 }}>{stripeError}</p>}
+      {clientSecret && <div style={{ marginTop: 24 }}><h2>Secure payment</h2><p className="muted">Your card details are entered securely below. You will stay on Drip Plugz.</p><div id="dripplugz-embedded-checkout" style={{ minHeight: 520, marginTop: 16 }} /></div>
     </div>
   </section>;
 }
