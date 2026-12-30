@@ -18,10 +18,9 @@ async function generateOrderNumber() {
 export async function POST(req: Request) {
   try {
     const customer = await getCustomerSession();
-    if (!customer) return NextResponse.json({ error: "Please log in or create an account before checkout." }, { status: 401 });
     if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not configured." }, { status: 503 });
     const body = await req.json();
-    const email = customer.email;
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const items = body.items;
     const deliveryOption = body.deliveryOption;
     const visitorId = typeof body.visitorId === "string" && body.visitorId.length <= 100 ? body.visitorId : null;
@@ -89,7 +88,7 @@ export async function POST(req: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "payment", customer_email: email, shipping_address_collection: { allowed_countries: ["GB"] },
       phone_number_collection: { enabled: true }, line_items: lineItems, discounts: couponId ? [{ coupon: couponId }] : undefined,
-      success_url: storeUrl + "/checkout/success?session_id={CHECKOUT_SESSION_ID}", cancel_url: storeUrl + "/cart",
+      ui_mode: "embedded", return_url: storeUrl + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
       metadata: { source: "drip-district", customerId: customer?.id || "", deliveryOption, deliveryPence: String(deliveryPence), orderNumber, visitorId: visitorId || "", discountCode: discountRecord?.code || "" },
     });
     if (discountPence > 0) {
@@ -111,7 +110,8 @@ export async function POST(req: Request) {
         })) },
       },
     });
-    const response = NextResponse.json({ url: session.url });
+    if (!session.client_secret) throw new Error("Stripe did not return an embedded checkout secret.");
+    const response = NextResponse.json({ clientSecret: session.client_secret });
     if (!cookieMatch) response.cookies.set("dd_discount_device", deviceId, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 400 });
     return response;
   } catch (error) {
