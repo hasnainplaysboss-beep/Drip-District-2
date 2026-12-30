@@ -175,7 +175,7 @@ export default function Checkout() {
       {message && <p style={{ color: "red", marginTop: 16 }}>{message}</p>}
       {!clientSecret && <button onClick={pay} disabled={busy || loadingRegion || (!isUK && !isChina) || !items.length} style={{ width: "100%", marginTop: 24 }}>{busy ? "Loading secure payment..." : "Proceed to payment"}</button>}
       {stripeError && <p role="alert" style={{ color: "red", marginTop: 16 }}>{stripeError}</p>}
-      {clientSecret && <div style={{ marginTop: 24 }}><h2>Secure payment</h2><p className="muted">Your card details are entered securely below. You will stay on Drip Plugz.</p><div id="dripplugz-embedded-checkout" style={{ minHeight: 520, marginTop: 16 }} /></div>
+      {clientSecret && <div style={{ marginTop: 24 }}><h2>Secure payment</h2><p className="muted">Your card details are entered securely below. You will stay on Drip Plugz.</p><div id="dripplugz-embedded-checkout" style={{ minHeight: 520, marginTop: 16 }} /></div>}
     </div>
   </section>;
 }
