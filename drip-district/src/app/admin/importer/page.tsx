@@ -99,7 +99,7 @@ export default function ImporterPage() {
           <h2>{result.title}</h2>
           <label style={{ display: "grid", gap: 8 }}>Product category
             <select value={category} onChange={(e) => setCategory(e.target.value)} style={fieldStyle}>
-              {["Mens Clothing", "Womens Clothing", "Electronics", "Mens Accessories", "Womens Accessories", "Mens Footwear", "Womens Footwear"].map((item) => <option key={item}>{item}</option>)}
+              {["Mens Clothing", "Womens Clothing", "Electronics", "Mens Accessories", "Womens Accessories", "Mens Footwear", "Womens Footwear", "UK"].map((item) => <option key={item}>{item}</option>)}
             </select>
           </label>
           <p>{result.description}</p>
