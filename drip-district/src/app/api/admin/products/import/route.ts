@@ -101,7 +101,7 @@ export async function POST(request: Request) {
       } catch { /* return the page metadata if AI enrichment is unavailable */ }
     }
     const finalTitle = String(ai.title || title).trim();
-    const allowedCategories = ["Mens Clothing", "Womens Clothing", "Electronics", "Mens Accessories", "Womens Accessories", "Mens Footwear", "Womens Footwear"];
+    const allowedCategories = ["Mens Clothing", "Womens Clothing", "Electronics", "Mens Accessories", "Womens Accessories", "Mens Footwear", "Womens Footwear", "UK"];
     const aiCategory = String(ai.category || "Mens Clothing");
     const finalCategory = allowedCategories.includes(aiCategory) ? aiCategory : "Mens Clothing";
     if (!finalTitle) return NextResponse.json({ error: "No product title or readable product data was found. This supplier page may require a logged-in browser." }, { status: 422 });
