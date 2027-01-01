@@ -42,6 +42,7 @@ export default function ShopFilters({
         <option value="Mens Accessories">Mens accessories</option>
         <option value="Womens Accessories">Womens accessories</option>
         <option value="Electronics">Electronics</option>
+        <option value="UK">UK</option>
       </select>
 
       <select

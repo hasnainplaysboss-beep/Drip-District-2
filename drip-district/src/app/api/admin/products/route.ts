@@ -21,6 +21,7 @@ const allowedCategories = [
   "Womens Accessories",
   "Mens Footwear",
   "Womens Footwear",
+  "UK",
 ];
 
 type ProductVariantInput = {

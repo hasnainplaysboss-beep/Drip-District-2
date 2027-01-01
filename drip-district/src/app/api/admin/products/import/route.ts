@@ -86,7 +86,7 @@ export async function POST(request: Request) {
             max_tokens: 700,
             response_format: { type: "json_object" },
             messages: [
-              { role: "system", content: 'Extract only facts supported by the supplier page. Return JSON with title, concise English description, category (one of: Mens Clothing, Womens Clothing, Electronics, Mens Accessories, Womens Accessories, Mens Footwear, Womens Footwear), sizes array, colours array. Do not invent sizes or colours; use empty arrays if unknown. Translate Chinese product text to natural English without adding claims.' },
+              { role: "system", content: 'Extract only facts supported by the supplier page. Return JSON with title, concise English description, category (one of: Mens Clothing, Womens Clothing, Electronics, Mens Accessories, Womens Accessories, Mens Footwear, Womens Footwear, UK), sizes array, colours array. Do not invent sizes or colours; use empty arrays if unknown. Translate Chinese product text to natural English without adding claims.' },
               { role: "user", content: JSON.stringify({ title, description, pageText: text }) },
             ],
           }),
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
       } catch { /* return the page metadata if AI enrichment is unavailable */ }
     }
     const finalTitle = String(ai.title || title).trim();
-    const allowedCategories = ["Mens Clothing", "Womens Clothing", "Electronics", "Mens Accessories", "Womens Accessories", "Mens Footwear", "Womens Footwear"];
+    const allowedCategories = ["Mens Clothing", "Womens Clothing", "Electronics", "Mens Accessories", "Womens Accessories", "Mens Footwear", "Womens Footwear", "UK"];
     const aiCategory = String(ai.category || "Mens Clothing");
     const finalCategory = allowedCategories.includes(aiCategory) ? aiCategory : "Mens Clothing";
     if (!finalTitle) return NextResponse.json({ error: "No product title or readable product data was found. This supplier page may require a logged-in browser." }, { status: 422 });
