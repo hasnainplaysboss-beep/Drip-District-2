@@ -158,6 +158,7 @@ export function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
           <button type="button" className={activeMegaMenu === "men" ? "mega-trigger active" : "mega-trigger"} aria-expanded={activeMegaMenu === "men"} aria-controls="gender-mega-menu" onMouseEnter={() => setActiveMegaMenu("men")} onFocus={() => setActiveMegaMenu("men")} onClick={() => setActiveMegaMenu(activeMegaMenu === "men" ? null : "men")}>MEN <span>⌄</span></button>
           <button type="button" className={activeMegaMenu === "women" ? "mega-trigger active" : "mega-trigger"} aria-expanded={activeMegaMenu === "women"} aria-controls="gender-mega-menu" onMouseEnter={() => setActiveMegaMenu("women")} onFocus={() => setActiveMegaMenu("women")} onClick={() => setActiveMegaMenu(activeMegaMenu === "women" ? null : "women")}>WOMEN <span>⌄</span></button>
           <Link href="/electronics" onMouseEnter={() => setActiveMegaMenu(null)}>ELECTRONICS</Link>
+          <Link href="/uk" onMouseEnter={() => setActiveMegaMenu(null)}>UK</Link>
           </nav>
 
           <form className="header-search" action="/shop" method="get" role="search" autoComplete="off">
@@ -295,6 +296,7 @@ export function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
           <Link href="/shop?gender=men">MEN</Link>
           <Link href="/shop?gender=women">WOMEN</Link>
           <Link href="/electronics">ELECTRONICS</Link>
+          <Link href="/uk">UK</Link>
         </nav>
 
         {activeMegaMenu && (
@@ -365,6 +367,7 @@ export function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
             "/clothing/mens",
             "/clothing/womens",
             "/electronics",
+            "/uk",
             "/accessories",
             "/accessories/mens",
             "/accessories/womens",
@@ -438,6 +441,7 @@ export function Footer() {
               <Link href="/shop">Shop all</Link>
               <Link href="/clothing">Clothing</Link>
               <Link href="/electronics">Electronics</Link>
+              <Link href="/uk">UK</Link>
               <Link href="/accessories">Accessories</Link>
               <Link href="/footwear">Footwear</Link>
               <Link href="/account">My account</Link>
